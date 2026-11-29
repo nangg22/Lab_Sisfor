@@ -3,8 +3,22 @@ import { Resend } from 'resend'
 const resendApiKey = process.env.RESEND_API_KEY
 const emailFrom    = process.env.EMAIL_FROM ?? 'SIP-Lab Sisfor <noreply@resend.dev>'
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    }
+
+    return entities[char]
+  })
+}
+
 export function isEmailConfigured(): boolean {
-  return Boolean(resendApiKey)
+  return Boolean(resendApiKey?.trim() && emailFrom?.trim())
 }
 
 function passwordResetHtml(resetUrl: string, userName: string): string {
@@ -124,11 +138,13 @@ export async function sendVerificationEmail(
   userName: string,
   verifyUrl: string,
 ): Promise<void> {
-  if (!resendApiKey) {
-    throw new Error('RESEND_API_KEY belum dikonfigurasi')
+  if (!isEmailConfigured()) {
+    throw new Error('Konfigurasi email belum lengkap. Periksa RESEND_API_KEY dan EMAIL_FROM.')
   }
 
   const resend = new Resend(resendApiKey)
+  const safeName = escapeHtml(userName)
+  const safeUrl = escapeHtml(verifyUrl)
   const { error } = await resend.emails.send({
     from: emailFrom,
     to,
@@ -137,20 +153,21 @@ export async function sendVerificationEmail(
       <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:2px solid #0f172a;border-radius:12px;">
         <h2 style="margin:0 0 12px;color:#0f172a;">Verifikasi Email UISI Anda</h2>
         <p style="color:#334155;font-size:14px;line-height:1.6;">
-          Halo <strong>${userName}</strong>,<br/>
+          Halo <strong>${safeName}</strong>,<br/>
           Terima kasih telah mendaftar di <strong>SIP-Lab Sisfor UISI</strong>. Klik tombol di bawah untuk mengaktifkan akun Anda:
         </p>
         <p style="margin:24px 0;">
-          <a href="${verifyUrl}" style="background:#2563eb;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block;">
+          <a href="${safeUrl}" style="background:#2563eb;color:#ffffff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block;">
             Verifikasi &amp; Aktifkan Akun
           </a>
         </p>
-        <p style="color:#64748b;font-size:12px;">Atau salin link ini: <a href="${verifyUrl}">${verifyUrl}</a></p>
+        <p style="color:#64748b;font-size:12px;">Atau salin link ini: <a href="${safeUrl}">${safeUrl}</a></p>
       </div>
     `,
   })
 
   if (error) {
+    console.error('Resend verification email error:', error.message)
     throw new Error(`Gagal mengirim email verifikasi: ${error.message}`)
   }
 }

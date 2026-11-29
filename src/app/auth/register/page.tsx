@@ -21,6 +21,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword]     = useState(false)
   const [role, setRole]                     = useState<Role>('mahasiswa')
   const [error, setError]                   = useState<string | null>(null)
+  const [accountCreated, setAccountCreated] = useState(false)
   const [verificationUrl, setVerificationUrl] = useState<string | null>(null)
   const [loading, setLoading]               = useState(false)
   const [mounted, setMounted]               = useState(false)
@@ -33,6 +34,9 @@ export default function RegisterPage() {
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    setAccountCreated(false)
+    setVerificationUrl(null)
+
     const normalizedEmail = email.toLowerCase().trim()
 
     if (role === 'mahasiswa' && !normalizedEmail.endsWith('@student.uisi.ac.id')) {
@@ -49,26 +53,43 @@ export default function RegisterPage() {
     }
     setLoading(true)
 
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, institutionalId, email: normalizedEmail, password, role }),
-    })
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName, institutionalId, email: normalizedEmail, password, role }),
+      })
 
-    const data = await res.json()
-    if (!res.ok) {
-      setError(data.error ?? 'Registrasi gagal.')
-      setLoading(false)
-      return
-    }
+      const data = await res.json()
 
-    if (data.verificationUrl) {
-      setVerificationUrl(data.verificationUrl)
+      // Akun berhasil dibuat, tetapi email gagal dikirim.
+      if (!res.ok && data.accountCreated === true) {
+        setAccountCreated(true)
+        setError(data.error ?? 'Akun berhasil dibuat, tetapi email verifikasi gagal dikirim.')
+        return
+      }
+
+      // Registrasi benar-benar gagal.
+      if (!res.ok) {
+        setError(data.error ?? 'Registrasi gagal.')
+        return
+      }
+
+      // Khusus pengujian lokal.
+      if (data.verificationUrl) {
+        setVerificationUrl(data.verificationUrl)
+        return
+      }
+
+      // Registrasi berhasil dan email verifikasi telah dikirim.
+      router.push('/auth/login?registered=pending')
+      router.refresh()
+    } catch (error) {
+      console.error('Registration error:', error)
+      setError('Tidak dapat menghubungi server. Periksa koneksi internet dan coba lagi.')
+    } finally {
       setLoading(false)
-      return
     }
-    router.push('/auth/login?registered=pending')
-    router.refresh()
   }
 
   return (
@@ -129,6 +150,31 @@ export default function RegisterPage() {
               <div className="auth-error" role="alert">
                 <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>{error}</span>
+              </div>
+            )}
+
+            {accountCreated && (
+              <div
+                role="status"
+                style={{
+                  background: '#eff6ff',
+                  border: '1.5px solid #bfdbfe',
+                  borderRadius: '10px',
+                  padding: '12px',
+                  marginBottom: '14px',
+                  color: '#1e40af',
+                  fontSize: '0.8rem',
+                  lineHeight: 1.6,
+                }}
+              >
+                <strong>Akun berhasil dibuat.</strong>
+                <p>
+                  Email verifikasi belum berhasil dikirim. Silakan masuk ke halaman
+                  login dan gunakan fitur kirim ulang verifikasi.
+                </p>
+                <Link href="/auth/login" className="auth-link">
+                  Buka halaman login →
+                </Link>
               </div>
             )}
 

@@ -16,6 +16,9 @@ export default function LoginPage() {
   const [registeredPending, setRegisteredPending] = useState(false)
   const [loading, setLoading] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [resendLoading, setResendLoading] = useState(false)
+  const [resendMessage, setResendMessage] = useState<string | null>(null)
+  const [resendError, setResendError] = useState<string | null>(null)
 
   useEffect(() => {
     // rAF ensures the class is added after first paint so transition fires
@@ -46,6 +49,45 @@ export default function LoginPage() {
 
     router.push('/dashboard')
     router.refresh()
+  }
+
+  async function handleResendVerification() {
+    const normalizedEmail = email.trim().toLowerCase()
+
+    setResendMessage(null)
+    setResendError(null)
+
+    if (!normalizedEmail) {
+      setResendError('Masukkan email UISI terlebih dahulu.')
+      return
+    }
+
+    setResendLoading(true)
+
+    try {
+      const response = await fetch('/api/auth/resend-verification', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: normalizedEmail }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setResendError(data.error || 'Permintaan gagal diproses.')
+        return
+      }
+
+      setResendMessage(
+        data.message || 'Jika akun membutuhkan verifikasi, instruksi akan dikirim ke email Anda.'
+      )
+    } catch {
+      setResendError('Tidak dapat menghubungi server. Silakan coba kembali.')
+    } finally {
+      setResendLoading(false)
+    }
   }
 
   return (
@@ -187,6 +229,43 @@ export default function LoginPage() {
                 </button>
               </div>
             </form>
+
+            <div className="mt-5 border-t border-slate-200 pt-5">
+              <p className="mb-3 text-center text-sm font-semibold text-slate-700">
+                Belum menerima email verifikasi?
+              </p>
+
+              <button
+                type="button"
+                onClick={handleResendVerification}
+                disabled={resendLoading}
+                className="auth-submit"
+              >
+                {resendLoading ? (
+                  <>
+                    <span className="auth-spinner" aria-hidden="true" />
+                    Mengirim...
+                  </>
+                ) : (
+                  <>
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                    Kirim Ulang Verifikasi
+                  </>
+                )}
+              </button>
+
+              {resendMessage && (
+                <p className="mt-3 text-center text-sm text-emerald-700" role="status">
+                  {resendMessage}
+                </p>
+              )}
+
+              {resendError && (
+                <p className="mt-3 text-center text-sm text-rose-600" role="alert">
+                  {resendError}
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="auth-card-footer">
