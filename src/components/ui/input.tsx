@@ -19,11 +19,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
-<<<<<<< Updated upstream
           <label htmlFor={inputId} className="text-[11px] font-black uppercase tracking-wide text-[#1F1A17]">
-=======
-          <label htmlFor={inputId} className="text-xs font-black uppercase tracking-wide text-slate-700">
->>>>>>> Stashed changes
             {label}
             {props.required && <span className="ml-1 text-[#C83228]">*</span>}
           </label>
@@ -44,13 +40,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className
           )}
         />
-<<<<<<< Updated upstream
-        {error && <p className="text-xs font-bold text-[#C83228]">{error}</p>}
-        {hint && !error && <p className="text-xs font-bold text-[#5C534E]">{hint}</p>}
-=======
-        {error && <p id={errorId} role="alert" className="text-xs font-bold text-rose-600">{error}</p>}
-        {hint && !error && <p id={hintId} className="text-xs font-bold text-slate-600">{hint}</p>}
->>>>>>> Stashed changes
+        {error && <p id={errorId} role="alert" className="text-xs font-bold text-[#C83228]">{error}</p>}
+        {hint && !error && <p id={hintId} className="text-xs font-bold text-[#5C534E]">{hint}</p>}
       </div>
     )
   }
@@ -75,11 +66,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
-<<<<<<< Updated upstream
           <label htmlFor={inputId} className="text-[11px] font-black uppercase tracking-wide text-[#1F1A17]">
-=======
-          <label htmlFor={inputId} className="text-xs font-black uppercase tracking-wide text-slate-700">
->>>>>>> Stashed changes
             {label}
             {props.required && <span className="ml-1 text-[#C83228]">*</span>}
           </label>
@@ -101,13 +88,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             className
           )}
         />
-<<<<<<< Updated upstream
-        {error && <p className="text-xs font-bold text-[#C83228]">{error}</p>}
-        {hint && !error && <p className="text-xs font-bold text-[#5C534E]">{hint}</p>}
-=======
-        {error && <p id={errorId} role="alert" className="text-xs font-bold text-rose-600">{error}</p>}
-        {hint && !error && <p id={hintId} className="text-xs font-bold text-slate-600">{hint}</p>}
->>>>>>> Stashed changes
+        {error && <p id={errorId} role="alert" className="text-xs font-bold text-[#C83228]">{error}</p>}
+        {hint && !error && <p id={hintId} className="text-xs font-bold text-[#5C534E]">{hint}</p>}
       </div>
     )
   }

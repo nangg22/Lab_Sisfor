@@ -49,8 +49,6 @@ function getStatusStyle(status: string): { bg: string; border: string; text: str
       text:   'text-[#284B63]',
       dot:    'bg-[#284B63]',
     },
-    IN_USE: { bg: 'bg-blue-400 text-slate-950', text: 'text-slate-950', dot: 'bg-slate-950' },
-    COMPLETED: { bg: 'bg-slate-200 text-slate-800', text: 'text-slate-800', dot: 'bg-slate-600' },
   }
   return (
     map[status] ?? {

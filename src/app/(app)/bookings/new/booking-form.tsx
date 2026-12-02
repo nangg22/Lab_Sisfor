@@ -3,11 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatTime } from '@/lib/utils'
-<<<<<<< Updated upstream
 import { NeoSelect } from '@/components/ui/neo-select'
-=======
 import { getJakartaToday } from '@/lib/datetime'
->>>>>>> Stashed changes
 import {
   AlertCircle,
   AlertTriangle,
@@ -324,17 +321,13 @@ export function BookingForm({
     })
     const data = await res.json()
     if (!res.ok) {
-<<<<<<< Updated upstream
-      setServerError(data.error ?? 'Terjadi kesalahan sistem.')
-      setErrorKey((k) => k + 1)
-=======
       if (res.status === 409) {
         conflictTriggerRef.current = document.activeElement as HTMLElement | null
         setConflictMessage(data.details ? `${data.error ?? 'Ketersediaan tidak mencukupi.'} ${data.details}` : (data.error ?? 'Slot yang dipilih sudah bentrok dengan jadwal lain.'))
       } else {
         setServerError(data.error ?? 'Terjadi kesalahan sistem.')
+        setErrorKey((k) => k + 1)
       }
->>>>>>> Stashed changes
       setLoading(false)
       return
     }
@@ -377,19 +370,14 @@ export function BookingForm({
       )}
 
       {/* Jenis Peminjaman */}
-<<<<<<< Updated upstream
-      <div>
-        <span className={LABEL_CLS}>Jenis Peminjaman <span className="text-[#C83228]">*</span></span>
-=======
       <fieldset aria-describedby="booking-type-help">
-        <legend className={LABEL_CLS}>Jenis Peminjaman <span className="text-rose-500">*</span></legend>
-        <div id="booking-type-help" className="mb-3 flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs leading-relaxed text-slate-700">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
+        <legend className={LABEL_CLS}>Jenis Peminjaman <span className="text-[#C83228]">*</span></legend>
+        <div id="booking-type-help" className="mb-3 flex items-start gap-2.5 rounded-lg border border-[#284B63]/30 bg-[#E2EBF0] px-3 py-2.5 text-xs leading-relaxed text-[#1F1A17]">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#284B63]" aria-hidden="true" />
           <p>
             Pilih sesuai kebutuhan Anda: <strong>Ruangan Lab</strong> berarti memakai satu ruangan beserta fasilitas di dalamnya. <strong>Alat Khusus</strong> berarti hanya meminjam perangkat tertentu seperti PC, proyektor, atau Smart TV.
           </p>
         </div>
->>>>>>> Stashed changes
         <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
@@ -441,7 +429,6 @@ export function BookingForm({
 
       {/* Lab selector */}
       <div>
-<<<<<<< Updated upstream
         <label htmlFor="bf-lab" className={LABEL_CLS}>Pilih Laboratorium <span className="text-[#C83228]">*</span></label>
         <NeoSelect
           id="bf-lab"
@@ -454,17 +441,7 @@ export function BookingForm({
           required
           size="md"
         />
-        {errors.lab && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.lab}</p>}
-=======
-        <label htmlFor="bf-lab" className={LABEL_CLS}>Pilih Laboratorium <span className="text-rose-500">*</span></label>
-        <select id="bf-lab" value={labId} onChange={(e) => setLabId(e.target.value)} aria-invalid={Boolean(errors.lab)} aria-describedby={errors.lab ? 'bf-lab-error' : undefined} className={INPUT_CLS + ' cursor-pointer'}>
-          <option value="">-- Pilih Laboratorium --</option>
-          {labs.map((l) => (
-            <option key={l.id} value={l.id}>{l.name} — {l.location} (Kapasitas: {l.capacity} orang)</option>
-          ))}
-        </select>
-        {errors.lab && <p id="bf-lab-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.lab}</p>}
->>>>>>> Stashed changes
+        {errors.lab && <p id="bf-lab-error" role="alert" className="text-xs font-bold text-[#9E221A] mt-1">{errors.lab}</p>}
       </div>
 
       {/* Include Peminjaman / Inventaris Checklist */}
@@ -492,17 +469,13 @@ export function BookingForm({
           </div>
 
           {loadingFacilities ? (
-<<<<<<< Updated upstream
             <p className="text-xs font-bold text-[#857A73] py-2">Memuat daftar inventaris lab...</p>
-=======
-            <p className="text-xs font-bold text-slate-500 py-2">Memuat daftar inventaris lab...</p>
           ) : facilitiesError ? (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3" role="alert">
-              <p className="text-xs font-black text-rose-800">Daftar inventaris gagal dimuat.</p>
-              <p className="mt-0.5 text-[11px] font-bold text-rose-700">{facilitiesError}</p>
-              <button type="button" onClick={() => setFacilitiesRetry((value) => value + 1)} className="mt-2 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-black text-rose-800 hover:bg-rose-100">Coba Lagi</button>
+            <div className="rounded-lg border border-[#C83228]/40 bg-[#FADFD9] p-3" role="alert">
+              <p className="text-xs font-black text-[#8A1E16]">Daftar inventaris gagal dimuat.</p>
+              <p className="mt-0.5 text-[11px] font-bold text-[#9E221A]">{facilitiesError}</p>
+              <button type="button" onClick={() => setFacilitiesRetry((value) => value + 1)} className="mt-2 rounded-lg border border-[#C83228]/50 bg-[#FCFBF8] px-3 py-1.5 text-xs font-black text-[#8A1E16] hover:bg-white">Coba Lagi</button>
             </div>
->>>>>>> Stashed changes
           ) : displayedFacilities.length > 0 ? (
             <div className="grid gap-2 sm:grid-cols-2">
               {displayedFacilities.map((f) => {
@@ -515,13 +488,8 @@ export function BookingForm({
                     key={f.id}
                     className={`rounded-xl border-2 p-3 transition-all ${
                       isSelected
-<<<<<<< Updated upstream
                         ? 'border-[#284B63] bg-[#FCFBF8] shadow-[2px_2px_0px_0px_#284B63]'
-                        : 'border-[#DDD5C7] bg-[#FCFBF8]/70 hover:border-[#857A73]'
-=======
-                        ? 'border-blue-600 bg-white shadow-[2px_2px_0px_0px_#2563eb]'
-                        : unavailable ? 'border-slate-200 bg-slate-100 opacity-70' : 'border-slate-200 bg-white/70 hover:border-slate-300'
->>>>>>> Stashed changes
+                        : unavailable ? 'border-[#DDD5C7] bg-[#EFEAE0] opacity-70' : 'border-[#DDD5C7] bg-[#FCFBF8]/70 hover:border-[#857A73]'
                     }`}
                   >
                     <label className="flex items-start gap-2.5 cursor-pointer">
@@ -529,13 +497,9 @@ export function BookingForm({
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleFacilityItem(f)}
-<<<<<<< Updated upstream
-                        className="mt-0.5 h-4 w-4 rounded border-[#857A73] text-[#284B63] shrink-0"
-=======
                         disabled={unavailable}
                         aria-label={`${f.facilityName}, ${unavailable ? 'stok habis' : `${availableQuantity} unit tersedia`}`}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-400 text-blue-600 shrink-0"
->>>>>>> Stashed changes
+                        className="mt-0.5 h-4 w-4 rounded border-[#857A73] text-[#284B63] shrink-0"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1.5">
@@ -552,14 +516,9 @@ export function BookingForm({
                         {f.details && (
                           <p className="text-[10px] font-medium text-[#857A73] mt-0.5 line-clamp-2">{f.details}</p>
                         )}
-<<<<<<< Updated upstream
                         <p className="text-[10px] font-bold text-[#857A73] mt-1">
-                          Tersedia: {f.quantity ?? '—'} unit · Kondisi: {f.condition}
-=======
-                        <p className="text-[10px] font-bold text-slate-400 mt-1">
                           Tersedia: {bookingType === 'EQUIPMENT' ? availableQuantity : (f.quantity ?? '—')} dari {f.quantity ?? '—'} unit · Kondisi: {f.condition}
                           {bookingType === 'EQUIPMENT' && f.reservedQuantity ? ` · ${f.reservedQuantity} unit terpakai pada jam ini` : ''}
->>>>>>> Stashed changes
                         </p>
                       </div>
                     </label>
@@ -571,13 +530,8 @@ export function BookingForm({
                           min={1}
                           max={availableQuantity || 1}
                           value={selectedItem?.quantity ?? 1}
-<<<<<<< Updated upstream
-                          onChange={(e) => updateItemQuantity(f.id, f.facilityName, parseInt(e.target.value, 10) || 1)}
-                          className="w-20 rounded-md border border-[#DDD5C7] px-2 py-0.5 text-xs font-black text-[#1F1A17] text-center"
-=======
                           onChange={(e) => updateItemQuantity(f.id, f.facilityName, Math.min(availableQuantity || 1, parseInt(e.target.value, 10) || 1))}
-                          className="w-20 rounded-md border border-slate-300 px-2 py-0.5 text-xs font-black text-slate-900 text-center"
->>>>>>> Stashed changes
+                          className="w-20 rounded-md border border-[#DDD5C7] px-2 py-0.5 text-xs font-black text-[#1F1A17] text-center"
                         />
                       </div>
                     )}
@@ -663,39 +617,24 @@ export function BookingForm({
             <Calendar className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
             Tanggal <span className="text-[#C83228]">*</span>
           </label>
-<<<<<<< Updated upstream
-          <input id="bf-date" type="date" value={date} min={new Date().toISOString().split('T')[0]} onChange={(e) => setDate(e.target.value)} className={INPUT_CLS} />
-          {errors.date && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.date}</p>}
-=======
           <input id="bf-date" type="date" value={date} min={getJakartaToday()} onChange={(e) => setDate(e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? 'bf-date-error' : undefined} className={INPUT_CLS} />
-          {errors.date && <p id="bf-date-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.date}</p>}
->>>>>>> Stashed changes
+          {errors.date && <p id="bf-date-error" role="alert" className="text-xs font-bold text-[#9E221A] mt-1">{errors.date}</p>}
         </div>
         <div>
           <label htmlFor="bf-start" className={LABEL_CLS}>
             <Clock className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
             Jam Mulai <span className="text-[#C83228]">*</span>
           </label>
-<<<<<<< Updated upstream
-          <input id="bf-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={INPUT_CLS} />
-          {errors.startTime && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.startTime}</p>}
-=======
           <input id="bf-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} aria-invalid={Boolean(errors.startTime)} aria-describedby={errors.startTime ? 'bf-start-error' : undefined} className={INPUT_CLS} />
-          {errors.startTime && <p id="bf-start-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.startTime}</p>}
->>>>>>> Stashed changes
+          {errors.startTime && <p id="bf-start-error" role="alert" className="text-xs font-bold text-[#9E221A] mt-1">{errors.startTime}</p>}
         </div>
         <div>
           <label htmlFor="bf-end" className={LABEL_CLS}>
             <Clock className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
             Jam Selesai <span className="text-[#C83228]">*</span>
           </label>
-<<<<<<< Updated upstream
-          <input id="bf-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={INPUT_CLS} />
-          {errors.endTime && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.endTime}</p>}
-=======
           <input id="bf-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} aria-invalid={Boolean(errors.endTime)} aria-describedby={errors.endTime ? 'bf-end-error' : undefined} className={INPUT_CLS} />
-          {errors.endTime && <p id="bf-end-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.endTime}</p>}
->>>>>>> Stashed changes
+          {errors.endTime && <p id="bf-end-error" role="alert" className="text-xs font-bold text-[#9E221A] mt-1">{errors.endTime}</p>}
         </div>
       </div>
 
@@ -747,13 +686,8 @@ export function BookingForm({
           }
           className={INPUT_CLS + ' resize-none'}
         />
-<<<<<<< Updated upstream
-        <p className="text-[10px] font-bold text-[#857A73] mt-1">Gunakan bahasa formal akademik, min. 15 karakter.</p>
-        {errors.purpose && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.purpose}</p>}
-=======
-        <p id="bf-purpose-hint" className="text-xs font-bold text-slate-600 mt-1">Gunakan bahasa formal akademik, min. 15 karakter.</p>
-        {errors.purpose && <p id="bf-purpose-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.purpose}</p>}
->>>>>>> Stashed changes
+        <p id="bf-purpose-hint" className="text-[10px] font-bold text-[#857A73] mt-1">Gunakan bahasa formal akademik, min. 15 karakter.</p>
+        {errors.purpose && <p id="bf-purpose-error" role="alert" className="text-xs font-bold text-[#9E221A] mt-1">{errors.purpose}</p>}
       </div>
 
       {/* Jumlah peserta */}

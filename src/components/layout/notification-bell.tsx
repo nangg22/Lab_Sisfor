@@ -25,45 +25,29 @@ interface PopoverPos {
 }
 
 function NotifIcon({ type }: { type: string }) {
-<<<<<<< Updated upstream
-  if (type === 'APPROVED')    return <CheckCircle2 className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-green)' }} />
-  if (type === 'REJECTED')    return <XCircle      className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-danger)' }} />
-  if (type === 'NEW_BOOKING') return <FileText     className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-ochre)' }} />
+  if (type === 'APPROVED')         return <CheckCircle2 className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-green)' }} />
+  if (type === 'REJECTED')         return <XCircle      className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-danger)' }} />
+  if (type === 'NEW_BOOKING')      return <FileText     className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-ochre)' }} />
+  if (type === 'ACCOUNT_APPROVED') return <UserCheck    className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-green)' }} />
+  if (type === 'ACCOUNT_REJECTED') return <UserX        className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-danger)' }} />
+  if (type === 'NEW_USER')         return <UserCheck    className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-steel)' }} />
   return <Megaphone className="h-4 w-4" strokeWidth={2} style={{ color: 'var(--clr-steel)' }} />
-=======
-  if (type === 'APPROVED')    return <CheckCircle2 className="h-4 w-4 text-emerald-500" strokeWidth={2} />
-  if (type === 'REJECTED')    return <XCircle      className="h-4 w-4 text-rose-500"    strokeWidth={2} />
-  if (type === 'NEW_BOOKING') return <FileText     className="h-4 w-4 text-amber-500"   strokeWidth={2} />
-  if (type === 'ACCOUNT_APPROVED') return <UserCheck className="h-4 w-4 text-emerald-500" strokeWidth={2} />
-  if (type === 'ACCOUNT_REJECTED') return <UserX className="h-4 w-4 text-rose-500" strokeWidth={2} />
-  if (type === 'NEW_USER') return <UserCheck className="h-4 w-4 text-blue-500" strokeWidth={2} />
-  return <Megaphone className="h-4 w-4 text-blue-500" strokeWidth={2} />
->>>>>>> Stashed changes
 }
 
 export function NotificationBell() {
-  const [open, setOpen]                 = useState(false)
-  const [closing, setClosing]           = useState(false)
+  const [open, setOpen]                   = useState(false)
+  const [closing, setClosing]             = useState(false)
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
-<<<<<<< Updated upstream
-  const [unreadCount, setUnreadCount]   = useState(0)
-  const [prevUnread, setPrevUnread]     = useState(0)
-  const [popPos, setPopPos]             = useState<PopoverPos | null>(null)
-  const [bellAnimKey, setBellAnimKey]   = useState(0) // increment to re-trigger spring
-=======
-  const [unreadCount, setUnreadCount] = useState(0)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const dialogRef = useRef<HTMLDivElement>(null)
-  const closeRef = useRef<HTMLButtonElement>(null)
-  const openedRef = useRef(false)
+  const [unreadCount, setUnreadCount]     = useState(0)
+  const [popPos, setPopPos]               = useState<PopoverPos | null>(null)
+  const [bellAnimKey, setBellAnimKey]     = useState(0) // increment to re-trigger spring
+  const [toastNotification, setToastNotification] = useState<NotificationItem | null>(null)
+
   const hydratedRef = useRef(false)
   const latestIdRef = useRef<string | null>(null)
-  const [toastNotification, setToastNotification] = useState<NotificationItem | null>(null)
->>>>>>> Stashed changes
-
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const popoverRef = useRef<HTMLDivElement>(null)
-  const closeRef   = useRef<HTMLButtonElement>(null)
+  const triggerRef  = useRef<HTMLButtonElement>(null)
+  const popoverRef  = useRef<HTMLDivElement>(null)
+  const closeRef    = useRef<HTMLButtonElement>(null)
 
   /* ── Position calculation ───────────────────────────────────── */
   const calcPos = useCallback((): PopoverPos | null => {
@@ -90,18 +74,8 @@ export function NotificationBell() {
       const res = await fetch('/api/notifications')
       if (res.ok) {
         const data = await res.json()
-<<<<<<< Updated upstream
-        const newUnread: number = data.unreadCount || 0
-        setNotifications(data.notifications || [])
-        setUnreadCount((prev) => {
-          if (newUnread > prev) {
-            // New notification arrived → trigger bell spring
-            setBellAnimKey((k) => k + 1)
-          }
-          return newUnread
-        })
-=======
         const incoming = data.notifications || []
+        const newUnread: number = data.unreadCount || 0
         const latest = incoming[0] as NotificationItem | undefined
         if (hydratedRef.current && latest && latest.id !== latestIdRef.current) {
           setToastNotification(latest)
@@ -110,8 +84,12 @@ export function NotificationBell() {
         latestIdRef.current = latest?.id ?? latestIdRef.current
         hydratedRef.current = true
         setNotifications(incoming)
-        setUnreadCount(data.unreadCount || 0)
->>>>>>> Stashed changes
+        setUnreadCount((prev) => {
+          if (newUnread > prev) {
+            setBellAnimKey((k) => k + 1)
+          }
+          return newUnread
+        })
       }
     } catch (e) {
       console.error('Failed to load notifications:', e)
@@ -119,12 +97,6 @@ export function NotificationBell() {
   }
 
   useEffect(() => {
-<<<<<<< Updated upstream
-    const t0    = window.setTimeout(() => { void fetchNotifications() }, 0)
-    const timer = setInterval(fetchNotifications, 30000)
-    return () => { window.clearTimeout(t0); clearInterval(timer) }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-=======
     let timer: number | undefined
     let lastRefresh = 0
     const refresh = () => {
@@ -154,7 +126,6 @@ export function NotificationBell() {
       stopPolling()
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
->>>>>>> Stashed changes
   }, [])
 
   /* ── Close on outside mousedown / Escape ──────────────────── */
@@ -374,25 +345,21 @@ export function NotificationBell() {
     : null
 
   return (
-<<<<<<< Updated upstream
     <>
-=======
-    <div className="relative">
       {toastNotification && (
-        <div className="fixed inset-x-4 top-20 z-[60] mx-auto flex max-w-sm items-start gap-3 rounded-2xl border-2 border-slate-900 bg-white p-3 shadow-[4px_4px_0px_0px_#0f172a] sm:right-6 sm:left-auto sm:mx-0" role="status">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-300 text-slate-950">
+        <div className="fixed inset-x-4 top-20 z-[60] mx-auto flex max-w-sm items-start gap-3 rounded-2xl border-2 border-[#1F1A17] bg-[#F6F1E7] p-3 shadow-[4px_4px_0px_0px_#1F1A17] sm:right-6 sm:left-auto sm:mx-0" role="status">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D4952A] text-[#1F1A17]">
             <NotifIcon type={toastNotification.type} />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-slate-900">{toastNotification.title}</p>
-            <p className="mt-0.5 line-clamp-2 text-xs font-medium leading-relaxed text-slate-600">{toastNotification.message}</p>
+            <p className="text-sm font-black text-[#1F1A17]">{toastNotification.title}</p>
+            <p className="mt-0.5 line-clamp-2 text-xs font-medium leading-relaxed text-[#574E48]">{toastNotification.message}</p>
           </div>
-          <button type="button" onClick={() => setToastNotification(null)} aria-label="Tutup notifikasi baru" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">
+          <button type="button" onClick={() => setToastNotification(null)} aria-label="Tutup notifikasi baru" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#574E48] hover:bg-[#EFE8DA]">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
->>>>>>> Stashed changes
       <button
         ref={triggerRef}
         type="button"

@@ -44,14 +44,7 @@ const MENU_HEIGHT = 148
 const MENU_WIDTH  = 180
 
 export function AdminLabsList({ labs: initialLabs }: Props) {
-  const router = useRouter()
-<<<<<<< Updated upstream
-=======
-  const [activeMenuId, setActiveMenuId] = useState<string | null>(null)
-  const [loadingId, setLoadingId] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
->>>>>>> Stashed changes
 
   /* ── Local list so we can animate card removal without a full page refresh ── */
   const [labList, setLabList]       = useState(initialLabs)
@@ -130,9 +123,8 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive: !lab.isActive }),
       })
-      if (!res.ok) { alert('Gagal mengubah status laboratorium.'); return }
+      if (!res.ok) { setFeedback('Gagal mengubah status laboratorium.'); return }
 
-<<<<<<< Updated upstream
       /* Optimistic update with animations */
       setLabList((prev) =>
         prev.map((l) => l.id === lab.id ? { ...l, isActive: !l.isActive } : l)
@@ -141,13 +133,6 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
       setHighlightId(lab.id)
       setTimeout(() => setBadgePopId(null),   240)
       setTimeout(() => setHighlightId(null),  600)
-=======
-      if (res.ok) {
-        router.refresh()
-      } else {
-        setFeedback('Gagal mengubah status laboratorium.')
-      }
->>>>>>> Stashed changes
     } catch {
       setFeedback('Terjadi kesalahan jaringan.')
     } finally {
@@ -161,22 +146,14 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
     setLoadingId(lab.id)
     try {
       const res = await fetch(`/api/admin/labs/${lab.id}`, { method: 'DELETE' })
-      if (!res.ok) { alert('Gagal menghapus laboratorium.'); setLoadingId(null); return }
+      if (!res.ok) { setFeedback('Gagal menghapus laboratorium.'); setLoadingId(null); return }
 
-<<<<<<< Updated upstream
       /* Animate card out, then remove from list */
       setDeletingId(lab.id)
       setTimeout(() => {
         setLabList((prev) => prev.filter((l) => l.id !== lab.id))
         setDeletingId(null)
       }, 220)
-=======
-      if (res.ok) {
-        router.refresh()
-      } else {
-        setFeedback('Gagal menghapus laboratorium.')
-      }
->>>>>>> Stashed changes
     } catch {
       setFeedback('Terjadi kesalahan saat menghapus data.')
     } finally {
@@ -344,13 +321,13 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
     : null
 
   return (
-<<<<<<< Updated upstream
     <div className="space-y-6">
+      {feedback && (
+        <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+          {feedback}
+        </div>
+      )}
       {/* Page heading */}
-=======
-    <div className="relative space-y-6">{feedback && <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">{feedback}</div>}
-      {/* Page Title & Add Button */}
->>>>>>> Stashed changes
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-black tracking-tight text-[#1F1A17]">Manajemen Laboratorium</h1>

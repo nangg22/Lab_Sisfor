@@ -125,17 +125,10 @@ export default async function LabDetailPage({ params }: Props) {
 
           {/* Schedule this month */}
           <div className="neo-card overflow-hidden">
-<<<<<<< Updated upstream
             <div className="bg-[#EFEAE0] border-b border-[#DDD5C7] px-4 py-3 flex items-center gap-2">
               <CalendarDays className="h-4 w-4 text-[#5C534E]" strokeWidth={2} />
               <h2 className="text-xs font-black uppercase tracking-wider text-[#1F1A17]">
-                Jadwal Terisi — {today.toLocaleString('id-ID', { month: 'long', year: 'numeric' })}
-=======
-            <div className="bg-amber-100 border-b border-slate-200 px-4 py-3 flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-slate-700" strokeWidth={2} />
-              <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">
                 Jadwal Terisi — {formatJakartaCurrentMonth(today)}
->>>>>>> Stashed changes
               </h2>
             </div>
             <div className="p-4">

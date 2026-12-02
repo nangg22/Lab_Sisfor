@@ -110,15 +110,9 @@
   flex-direction: column;
   align-items: center;
   gap: 1.5rem;
-<<<<<<< Updated upstream
-  opacity: 0;
-  transform: translateY(32px) scale(0.98);
-=======
-
   /* Content stays usable before JavaScript enhancement. */
   opacity: 1;
   transform: none;
->>>>>>> Stashed changes
   transition:
     opacity  0.5s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
@@ -142,17 +136,10 @@
   width: 60px;
   height: 60px;
   border-radius: 18px;
-<<<<<<< Updated upstream
   background: #F6F1E7;
   border: 2px solid #1F1A17;
   box-shadow: 3px 3px 0px 0px #1F1A17;
   animation: authLogoPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-=======
-  background: #fbbf24; /* amber-400 */
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
-  animation: authLogoPop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
->>>>>>> Stashed changes
   animation-delay: 0.1s;
   position: relative;
   z-index: 1;
@@ -225,19 +212,13 @@
   animation: authCardReveal 0.45s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes authCardReveal {
-<<<<<<< Updated upstream
   from { opacity: 0; transform: translateY(22px) rotateX(7deg); filter: blur(8px); }
   to   { opacity: 1; transform: translateY(0) rotateX(0); filter: blur(0); }
-=======
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
->>>>>>> Stashed changes
 }
 
 /* ── Card stripe — Antique Ochre / Warm Charcoal ── */
 .auth-card-stripe {
   height: 5px;
-<<<<<<< Updated upstream
   background: repeating-linear-gradient(
     90deg,
     #D4952A 0px, #D4952A 12px,
@@ -248,9 +229,6 @@
 }
 @keyframes authStripeFlow {
   to { background-position: 28px 0; }
-=======
-  background: linear-gradient(90deg, #fbbf24 0 72%, #0f172a 72% 100%);
->>>>>>> Stashed changes
 }
 
 .auth-card-body {

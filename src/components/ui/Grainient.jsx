@@ -171,7 +171,7 @@ const Grainient = ({
   grainAmount = 0.08, grainSize = 1.2, grainAnimated = true,
   contrast = 1, saturation = 1, variation = 0,
   interactive = true, stir = 1, clickSwirl = true, intro = true,
-  lightMode = false, dpr, className = '', style, ...rest
+  lightMode = false, dpr = 0, className = '', style = {}, ...rest
 }) => {
   const containerRef = useRef(null);
   const canvasRef    = useRef(null);

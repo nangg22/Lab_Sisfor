@@ -14,13 +14,9 @@ export function ApprovalActions({ bookingId, hasConflict, conflictMessage, unitO
   const [loading, setLoading]   = useState(false)
   const [completed, setCompleted] = useState(false)
   const [conflict, setConflict] = useState(false)
-<<<<<<< Updated upstream
-  const [error, setError]       = useState<string | null>(null)
-  const [errorKey, setErrorKey] = useState(0) // triggers re-mount for shake re-trigger
-=======
-  const [error, setError]     = useState<string | null>(null)
+  const [error, setError]               = useState<string | null>(null)
+  const [errorKey, setErrorKey]         = useState(0) // triggers re-mount for shake re-trigger
   const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>([])
->>>>>>> Stashed changes
 
   async function handleDecision() {
     if (!action) return
@@ -42,12 +38,8 @@ export function ApprovalActions({ bookingId, hasConflict, conflictMessage, unitO
     if (!res.ok) {
       const isConflict = res.status === 409
       setConflict(isConflict)
-<<<<<<< Updated upstream
-      setError(isConflict ? 'Booking baru saja diproses admin lain. Status telah berubah.' : data.error ?? 'Gagal memproses keputusan.')
+      setError(isConflict ? (data.error ?? 'Booking baru saja diproses admin lain. Status telah berubah.') : data.error ?? 'Gagal memproses keputusan.')
       setErrorKey((k) => k + 1)
-=======
-      setError(data.error ?? 'Gagal memproses keputusan.')
->>>>>>> Stashed changes
       setLoading(false)
       if (isConflict && data.error?.includes('sudah diproses')) window.setTimeout(() => router.refresh(), 900)
       return
@@ -103,13 +95,8 @@ export function ApprovalActions({ bookingId, hasConflict, conflictMessage, unitO
           >
             <AlertCircle className="h-4 w-4 text-[#C43127] shrink-0 mt-0.5" strokeWidth={2} />
             <div>
-<<<<<<< Updated upstream
-              <p className="text-xs font-black text-[#8A1E16] uppercase tracking-wide">Konflik Jadwal</p>
-              <p className="text-xs font-bold text-[#C43127] mt-0.5">Ada peminjaman lain yang sudah disetujui pada waktu bertabrakan. Persetujuan tidak dapat dilakukan.</p>
-=======
-            <p className="text-xs font-black text-rose-700 uppercase tracking-wide">{conflictMessage ? 'Konflik Stok Alat' : 'Konflik Jadwal'}</p>
-              <p className="text-xs font-bold text-rose-600 mt-0.5">{conflictMessage ?? 'Ada peminjaman lain yang sudah disetujui pada waktu bertabrakan. Persetujuan tidak dapat dilakukan.'}</p>
->>>>>>> Stashed changes
+              <p className="text-xs font-black text-[#8A1E16] uppercase tracking-wide">{conflictMessage ? 'Konflik Stok Alat' : 'Konflik Jadwal'}</p>
+              <p className="text-xs font-bold text-[#C43127] mt-0.5">{conflictMessage ?? 'Ada peminjaman lain yang sudah disetujui pada waktu bertabrakan. Persetujuan tidak dapat dilakukan.'}</p>
             </div>
           </div>
         )}
