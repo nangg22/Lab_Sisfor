@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { BlockLabModal } from './block-lab-modal'
+import { NeoSelect } from '@/components/ui/neo-select'
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -44,14 +45,12 @@ interface Props {
 // Time intervals from 06:00 to 21:00
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 6) // [6, 7, ..., 21]
 
-// Vibrant Google Calendar Category Colors
+// Lab event colors using new palette
 const EVENT_COLORS = [
-  'bg-blue-600 text-white border-blue-800',
-  'bg-emerald-600 text-white border-emerald-800',
-  'bg-amber-500 text-slate-950 border-amber-700',
-  'bg-purple-600 text-white border-purple-800',
-  'bg-rose-600 text-white border-rose-800',
-  'bg-teal-600 text-white border-teal-800',
+  'bg-[#E2EFE9] border-[#1F4E3D] text-[#1F4E3D]',
+  'bg-[#FBF0D9] border-[#855808] text-[#855808]',
+  'bg-[#E2EBF0] border-[#284B63] text-[#284B63]',
+  'bg-[#F6E6DF] border-[#8C3B2B] text-[#8C3B2B]',
 ]
 
 export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Props) {
@@ -157,33 +156,33 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
 
   return (
     <div className="space-y-5">
-      {/* ── 1. Google Calendar Style Navigation & Control Toolbar ── */}
-      <div className="neo-card p-3 sm:p-5 bg-white flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+      {/* ── 1. Navigation & Control Toolbar ── */}
+      <div className="neo-card p-3 sm:p-5 bg-[#FCFBF8] flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
         {/* Date Selector & Prev/Next */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div className="flex items-center rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div className="flex items-center rounded-lg border border-[#DDD5C7] bg-[#FCFBF8] shadow-sm overflow-hidden">
             <button
               onClick={() => changeDate(-1)}
               title="Hari Sebelumnya"
-              className="min-h-11 min-w-11 p-2 hover:bg-slate-100 transition-colors border-r border-slate-200"
+              className="min-h-11 min-w-11 p-2 hover:bg-[#F4F0E8] transition-colors border-r border-[#DDD5C7]"
             >
-              <ChevronLeft className="h-4 w-4 text-slate-900" strokeWidth={2.5} />
+              <ChevronLeft className="h-4 w-4 text-[#1F1A17]" strokeWidth={2.5} />
             </button>
             <button
               onClick={() => {
                 const today = new Date().toLocaleDateString('sv-SE')
                 router.push(`/schedule?date=${today}`)
               }}
-              className="px-2.5 py-1.5 text-[11px] font-black text-slate-900 hover:bg-slate-100 transition-colors uppercase tracking-wider sm:px-3.5 sm:text-xs"
+              className="px-2.5 py-1.5 text-[11px] font-black text-[#1F1A17] hover:bg-[#F4F0E8] transition-colors uppercase tracking-wider sm:px-3.5 sm:text-xs"
             >
               Hari Ini
             </button>
             <button
               onClick={() => changeDate(1)}
               title="Hari Berikutnya"
-              className="min-h-11 min-w-11 p-2 hover:bg-slate-100 transition-colors border-l border-slate-200"
+              className="min-h-11 min-w-11 p-2 hover:bg-[#F4F0E8] transition-colors border-l border-[#DDD5C7]"
             >
-              <ChevronRight className="h-4 w-4 text-slate-900" strokeWidth={2.5} />
+              <ChevronRight className="h-4 w-4 text-[#1F1A17]" strokeWidth={2.5} />
             </button>
           </div>
 
@@ -192,9 +191,9 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
               type="date"
               value={selectedDate}
               onChange={handleDirectDate}
-              className="w-[9.5rem] rounded-lg border border-slate-200 bg-amber-200 px-2.5 py-1.5 text-[11px] font-black text-slate-950 shadow-sm focus:outline-none sm:w-auto sm:px-3 sm:text-xs"
+              className="w-[9.5rem] rounded-lg border border-[#DDD5C7] bg-[#FBF0D9] px-2.5 py-1.5 text-[11px] font-black text-[#1F1A17] shadow-sm focus:outline-none sm:w-auto sm:px-3 sm:text-xs"
             />
-            <span className="hidden sm:inline text-xs font-black text-slate-800">
+            <span className="hidden sm:inline text-xs font-black text-[#1F1A17]">
               {formatDate(selectedDate)}
             </span>
           </div>
@@ -202,22 +201,18 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
 
         {/* Lab Filter Dropdown & Admin Block Modal */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div className="flex items-center gap-2">
-            <ListFilter className="h-4 w-4 text-slate-600" />
-            <select
-              value={selectedLabId}
-              onChange={(e) => setSelectedLabId(e.target.value)}
-              aria-label="Filter laboratorium"
-              className="max-w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-black text-slate-900 shadow-sm focus:outline-none cursor-pointer sm:px-3 sm:text-xs"
-            >
-              <option value="ALL">Semua Laboratorium ({labs.length})</option>
-              {labs.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name} ({l.location})
-                </option>
-              ))}
-            </select>
-          </div>
+          <NeoSelect
+            value={selectedLabId}
+            onChange={setSelectedLabId}
+            options={[
+              { value: 'ALL', label: `Semua Laboratorium (${labs.length})` },
+              ...labs.map((l) => ({ value: l.id, label: `${l.name} (${l.location})` })),
+            ]}
+            ariaLabel="Filter laboratorium"
+            icon={<ListFilter style={{ width: 14, height: 14 }} />}
+            size="sm"
+            className="w-44 sm:w-56"
+          />
 
           {isAdmin && (
             <BlockLabModal labs={labs} defaultDate={selectedDate} />
@@ -225,42 +220,46 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-slate-600">
-        <span className="sm:hidden text-slate-500">Geser tabel ke samping untuk melihat semua laboratorium.</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />Slot tersedia</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-blue-600" />Disetujui</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-slate-700" />Diblokir</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-[#5C534E]">
+        <span className="sm:hidden text-[#857A73]">Geser tabel ke samping untuk melihat semua laboratorium.</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#1F4E3D]" />Slot tersedia</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#6D1A29]" />Disetujui</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#1F1A17]" />Diblokir</span>
       </div>
 
-      {/* ── 2. Google Calendar Weekly / Day Timetable Matrix ── */}
-      <div className="neo-card bg-white overflow-hidden">
+      {/* ── 2. Timetable Matrix ── */}
+      <div className="neo-card bg-[#FCFBF8] overflow-hidden">
         {/* Matrix Header info bar */}
-        <div className="bg-slate-900 px-5 py-3 text-white flex items-center justify-between border-b border-slate-200">
+        <div className="bg-[#1F1A17] px-5 py-3 text-white flex items-center justify-between border-b border-[#DDD5C7]">
           <div className="flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-amber-300" />
+            <CalendarDays className="h-4 w-4 text-[#D99B26]" />
             <span className="text-xs font-black tracking-wide uppercase">
               Kalender Penggunaan Ruangan · {formatDate(selectedDate)}
             </span>
           </div>
-          <span className="text-[11px] font-bold text-slate-300">
+          <span className="text-[11px] font-bold text-[#857A73]">
             {currentBookings.length} Agenda Terjadwal
           </span>
         </div>
 
         <div className="overflow-x-auto w-full">
-          <div className="sticky top-0 z-10 flex min-w-[720px] border-b border-slate-200 bg-amber-50 text-[10px] font-black uppercase text-slate-900 md:min-w-[900px] md:text-[11px]">
+          <div className="sticky top-0 z-10 flex min-w-[720px] border-b border-[#DDD5C7] bg-[#EFEAE0] text-[10px] font-black uppercase text-[#1F1A17] md:min-w-[900px] md:text-[11px]">
             {/* Time gutter header */}
-            <div className="sticky left-0 z-20 w-14 shrink-0 border-r border-slate-200 bg-amber-50 p-2 text-center md:w-20 md:p-3">
+            <div className="sticky left-0 z-20 w-14 shrink-0 border-r border-[#DDD5C7] bg-[#EFEAE0] p-2 text-center md:w-20 md:p-3">
               Waktu
             </div>
             {/* Lab column headers */}
             {displayedLabs.map((lab) => (
               <div
                 key={lab.id}
-                className="flex-1 border-r border-slate-200 p-2 text-center last:border-r-0 md:p-3"
+                className="flex-1 border-r border-[#DDD5C7] last:border-r-0 flex flex-col items-center justify-center gap-0.5 text-center px-3 py-2.5"
               >
-                <span className="text-xs font-black text-slate-950 truncate">{lab.name}</span>
-                <span className="text-[10px] text-slate-600 font-bold truncate">
+                {/* Row 1 — Lab name */}
+                <span className="font-black text-xs sm:text-sm uppercase tracking-wide leading-tight text-[#1F1A17] w-full text-center">
+                  {lab.name}
+                </span>
+                {/* Row 2 — Location · Capacity */}
+                <span className="text-[10px] sm:text-[11px] font-semibold leading-tight w-full text-center" style={{ color: '#574E48', opacity: 0.85 }}>
                   {lab.location} · {lab.capacity} Kursi
                 </span>
               </div>
@@ -268,7 +267,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
           </div>
 
           {/* Timetable Body (Rows per Hour) */}
-          <div className="min-w-[720px] divide-y divide-slate-200" onPointerUp={finishSelection} onPointerCancel={() => setDragSelection(null)}>
+          <div className="min-w-[720px] divide-y divide-[#DDD5C7]" onPointerUp={finishSelection} onPointerCancel={() => setDragSelection(null)}>
             {HOURS.map((hour) => {
               const hourStr = hour.toString().padStart(2, '0')
               const hourTime = `${hourStr}:00:00`
@@ -277,8 +276,8 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
               return (
                 <div key={hour} className="flex min-h-[52px] md:min-h-[64px]">
                   {/* Time label column */}
-                  <div className="sticky left-0 z-10 flex w-14 shrink-0 items-start justify-center border-r border-slate-200 bg-slate-50 p-2 text-center md:w-20 md:p-2.5">
-                    <span className="text-[11px] font-black text-slate-700">
+                  <div className="sticky left-0 z-10 flex w-14 shrink-0 items-start justify-center border-r border-[#DDD5C7] bg-[#F4F0E8] p-2 text-center md:w-20 md:p-2.5">
+                    <span className="text-[11px] font-black text-[#5C534E]">
                       {hourStr}:00
                     </span>
                   </div>
@@ -301,13 +300,13 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
                         onPointerEnter={() => {
                           if (dragSelection?.labId === lab.id) setDragSelection({ ...dragSelection, endHour: hour })
                         }}
-                        className="flex-1 p-1 border-r border-slate-200 last:border-r-0 relative hover:bg-blue-50 transition-colors group"
+                        className="flex-1 p-1 border-r border-[#DDD5C7] last:border-r-0 relative hover:bg-[#F5E6E8] transition-colors group"
                       >
                         {matchedBookings.length > 0 ? (
                           matchedBookings.map((b, idx) => {
                             const isBlocked = b.status === 'BLOCKED'
                             const colorClass = isBlocked
-                              ? 'bg-slate-900 text-white border-slate-950'
+                              ? 'bg-[#E8E3DB] text-[#4A433D] border-[#78716C]'
                               : EVENT_COLORS[(labIdx + idx) % EVENT_COLORS.length]
 
                             const isStartHour = parseInt(b.startTime.split(':')[0], 10) === hour
@@ -325,7 +324,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
                                   })
                                 }}
                                 aria-label={`${isBlocked ? 'Maintenance' : b.purpose}, ${lab.name}, ${b.startTime.slice(0, 5)} sampai ${b.endTime.slice(0, 5)}`}
-                                className={`w-full rounded-md border px-2.5 py-1.5 text-left shadow-sm cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950 ${colorClass}`}
+                                className={`w-full rounded-md border px-2.5 py-1.5 text-left shadow-sm cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F1A17] ${colorClass}`}
                               >
                                 <div className="flex items-center justify-between gap-1">
                                   <span className="text-[11px] font-black truncate">
@@ -344,7 +343,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
                             )
                           })
                         ) : (
-                          // Slot Kosong (Bisa di-klik untuk ajukan peminjaman)
+                          // Slot Kosong
                           <button
                             type="button"
                             onPointerDown={(event) => {
@@ -358,7 +357,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
                               }
                             }}
                             aria-label={`Pilih slot ${lab.name} pada ${hourStr}:00`}
-                            className={`w-full h-full min-h-[50px] flex items-center justify-center transition-all rounded-md border border-dashed text-[10px] font-bold select-none touch-none cursor-crosshair ${isPreview ? (hasPreviewConflict ? 'bg-rose-100 border-rose-500 text-rose-700 animate-pulse' : 'bg-amber-200/80 border-amber-500 text-slate-900 shadow-inner backdrop-blur-sm') : 'opacity-0 group-hover:opacity-100 bg-emerald-50 border-emerald-500 text-emerald-700'}`}
+                            className={`w-full h-full min-h-[50px] flex items-center justify-center transition-all rounded-md border border-dashed text-[10px] font-bold select-none touch-none cursor-crosshair ${isPreview ? (hasPreviewConflict ? 'bg-[#FDE8E6] border-[#C83228] text-[#9E221A] animate-pulse' : 'bg-[#F5E6E8] border-[#6D1A29] text-[#6D1A29] shadow-inner backdrop-blur-sm') : 'opacity-0 group-hover:opacity-100 bg-[#E2EFE9] border-[#1F4E3D] text-[#1F4E3D]'}`}
                             title={isPreview ? `${selection!.duration} jam${hasPreviewConflict ? ' — bentrok' : ''}` : `Geser untuk memilih waktu mulai ${lab.name} ${hourStr}:00`}
                           >
                             {isPreview ? `${selection!.duration} jam${hasPreviewConflict ? ' · Bentrok' : ' · Lepas untuk pilih'}` : '+ Geser untuk pilih'}
@@ -374,19 +373,19 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
         </div>
       </div>
 
-      {/* ── 3. Google Calendar Event Detail Modal / Slide-in ── */}
+      {/* ── 3. Event Detail Modal ── */}
       {activeEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in">
-          <div ref={eventDialogRef} role="dialog" aria-modal="true" aria-labelledby="schedule-event-dialog-title" className="neo-card max-w-md w-full bg-white p-6 shadow-sm border border-slate-200 animate-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1F1A17]/50 backdrop-blur-xs animate-in fade-in">
+          <div ref={eventDialogRef} role="dialog" aria-modal="true" aria-labelledby="schedule-event-dialog-title" className="neo-card max-w-md w-full bg-[#FCFBF8] p-6 shadow-sm border border-[#DDD5C7] animate-in zoom-in-95">
             {/* Modal Header */}
-            <div className="flex items-start justify-between pb-3 border-b border-slate-200">
+            <div className="flex items-start justify-between pb-3 border-b border-[#DDD5C7]">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-amber-300 border border-slate-200 shadow-sm">
-                  <CalendarIcon className="h-4 w-4 text-slate-950" />
+                <div className="p-2 rounded-lg bg-[#FBF0D9] border border-[#DDD5C7] shadow-sm">
+                  <CalendarIcon className="h-4 w-4 text-[#1F1A17]" />
                 </div>
                 <div>
-                  <h3 id="schedule-event-dialog-title" className="text-sm font-black text-slate-900">Detail Pemakaian Laboratorium</h3>
-                  <span className="text-[11px] font-bold text-slate-500">Google Calendar View</span>
+                  <h3 id="schedule-event-dialog-title" className="text-sm font-black text-[#1F1A17]">Detail Pemakaian Laboratorium</h3>
+                  <span className="text-[11px] font-bold text-[#857A73]">Kalender Jadwal</span>
                 </div>
               </div>
               <button
@@ -394,7 +393,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
                 type="button"
                 onClick={() => setActiveEvent(null)}
                 aria-label="Tutup detail pemakaian"
-                className="p-1 rounded-md text-slate-500 hover:text-slate-950 hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200"
+                className="p-1 rounded-md text-[#857A73] hover:text-[#1F1A17] hover:bg-[#F4F0E8] transition-colors border border-transparent hover:border-[#DDD5C7]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -403,46 +402,46 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
             {/* Modal Content */}
             <div className="pt-4 space-y-3.5">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#857A73]">
                   Nama Kegiatan / Agenda:
                 </span>
-                <p className="text-sm font-black text-slate-950 mt-0.5 leading-snug">
+                <p className="text-sm font-black text-[#1F1A17] mt-0.5 leading-snug">
                   {activeEvent.booking.purpose}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-[#F4F0E8] border border-[#DDD5C7]">
                 <div>
-                  <span className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                  <span className="text-[10px] font-bold text-[#857A73] flex items-center gap-1">
                     <Building2 className="h-3 w-3" /> Ruangan Lab:
                   </span>
-                  <p className="text-xs font-black text-slate-900 mt-0.5">
+                  <p className="text-xs font-black text-[#1F1A17] mt-0.5">
                     {activeEvent.labName}
                   </p>
-                  <p className="text-[10px] font-bold text-slate-500">
+                  <p className="text-[10px] font-bold text-[#857A73]">
                     {activeEvent.labLocation}
                   </p>
                 </div>
 
                 <div>
-                  <span className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                  <span className="text-[10px] font-bold text-[#857A73] flex items-center gap-1">
                     <Clock className="h-3 w-3" /> Jam Pelaksanaan:
                   </span>
-                  <p className="text-xs font-black text-blue-700 mt-0.5">
+                  <p className="text-xs font-black text-[#6D1A29] mt-0.5">
                     {activeEvent.booking.startTime.slice(0, 5)} – {activeEvent.booking.endTime.slice(0, 5)} WIB
                   </p>
-                  <p className="text-[10px] font-bold text-slate-500">
+                  <p className="text-[10px] font-bold text-[#857A73]">
                     {formatDate(activeEvent.booking.bookingDate)}
                   </p>
                 </div>
               </div>
 
               {activeEvent.booking.userName && activeEvent.booking.status !== 'BLOCKED' && (
-                <div className="flex items-center gap-2 p-2.5 rounded-lg border border-slate-300 bg-white">
-                  <User className="h-4 w-4 text-slate-600 shrink-0" />
+                <div className="flex items-center gap-2 p-2.5 rounded-lg border border-[#DDD5C7] bg-[#FCFBF8]">
+                  <User className="h-4 w-4 text-[#5C534E] shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-[10px] font-bold text-slate-500">Pemohon / Penanggung Jawab:</span>
-                    <p className="text-xs font-black text-slate-900 truncate">
+                    <span className="text-[10px] font-bold text-[#857A73]">Pemohon / Penanggung Jawab:</span>
+                    <p className="text-xs font-black text-[#1F1A17] truncate">
                       {activeEvent.booking.userName}
                     </p>
                   </div>
@@ -451,12 +450,12 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
 
               {/* Status Pill */}
               <div className="flex items-center justify-between pt-1">
-                <span className="text-xs font-bold text-slate-600">Status Agenda:</span>
+                <span className="text-xs font-bold text-[#5C534E]">Status Agenda:</span>
                 <span
                   className={`neo-badge ${
                     activeEvent.booking.status === 'BLOCKED'
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-emerald-400 text-slate-950'
+                      ? 'bg-[#1F1A17] text-white'
+                      : 'bg-[#E2EFE9] text-[#1F4E3D]'
                   }`}
                 >
                   {activeEvent.booking.status === 'BLOCKED'
@@ -480,7 +479,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
                         }
                       }
                     }}
-                    className="w-full neo-btn bg-rose-600 text-white py-2 text-xs font-black"
+                    className="w-full neo-btn bg-[#C83228] text-white py-2 text-xs font-black"
                   >
                     Buka Blokir Jadwal Ini
                   </button>

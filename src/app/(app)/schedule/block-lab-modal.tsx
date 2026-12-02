@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Lock, X, AlertCircle } from 'lucide-react'
+import { NeoSelect } from '@/components/ui/neo-select'
 
 interface LabItem {
   id: string
@@ -35,6 +36,7 @@ function BlockModalContent({
   onClose,
   onSubmit,
   firstInputRef,
+  closing,
 }: {
   labs: LabItem[]
   date: string
@@ -52,13 +54,15 @@ function BlockModalContent({
   onClose: () => void
   onSubmit: (e: React.FormEvent) => void
   firstInputRef: React.RefObject<HTMLSelectElement | null>
+  closing: boolean
 }) {
   return (
-    // Backdrop — pointer-events on the full-screen div catch clicks outside panel
+    // Backdrop
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="block-modal-title"
+      className={closing ? 'animate-backdrop-out' : 'animate-backdrop-in'}
       style={{
         position: 'fixed',
         inset: 0,
@@ -70,31 +74,31 @@ function BlockModalContent({
         backgroundColor: 'rgba(15,23,42,0.6)',
       }}
       onMouseDown={(e) => {
-        // Close only when clicking the backdrop itself, not the panel
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      {/* Panel — stopPropagation so clicks inside don't reach backdrop */}
+      {/* Panel */}
       <div
         onMouseDown={(e) => e.stopPropagation()}
+        className={closing ? 'animate-modal-out' : 'animate-modal-in'}
         style={{
           position: 'relative',
           width: '100%',
           maxWidth: '440px',
-          background: '#ffffff',
-          border: '2px solid #0f172a',
+          background: '#FCFBF8',
+          border: '2px solid #1F1A17',
           borderRadius: '14px',
-          boxShadow: '0 12px 24px rgba(15, 23, 42, 0.12)',
+          boxShadow: '0 12px 24px rgba(31, 26, 23, 0.12)',
           overflow: 'hidden',
         }}
       >
-        {/* Amber stripe */}
+        {/* Ochre stripe */}
         <div
           aria-hidden="true"
           style={{
             height: '5px',
             background:
-              'repeating-linear-gradient(90deg,#fbbf24 0px,#fbbf24 12px,#0f172a 12px,#0f172a 14px)',
+              'repeating-linear-gradient(90deg,#D99B26 0px,#D99B26 12px,#1F1A17 12px,#1F1A17 14px)',
           }}
         />
 
@@ -105,8 +109,8 @@ function BlockModalContent({
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '1rem 1.25rem',
-            borderBottom: '2px solid #0f172a',
-            background: '#f8fafc',
+            borderBottom: '2px solid #1F1A17',
+            background: '#F4F0E8',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
@@ -118,13 +122,13 @@ function BlockModalContent({
                 width: '2rem',
                 height: '2rem',
                 borderRadius: '0.5rem',
-                background: '#0f172a',
-                border: '2px solid #0f172a',
-                boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
+                background: '#1F1A17',
+                border: '2px solid #1F1A17',
+                boxShadow: '0 2px 6px rgba(31, 26, 23, 0.08)',
                 flexShrink: 0,
               }}
             >
-              <Lock style={{ width: '1rem', height: '1rem', color: '#fbbf24' }} strokeWidth={2.5} />
+              <Lock style={{ width: '1rem', height: '1rem', color: '#D99B26' }} strokeWidth={2.5} className="animate-lock-latch" />
             </div>
             <div>
               <h2
@@ -132,7 +136,7 @@ function BlockModalContent({
                 style={{
                   fontSize: '0.8rem',
                   fontWeight: 900,
-                  color: '#0f172a',
+                  color: '#1F1A17',
                   letterSpacing: '-0.01em',
                   textTransform: 'uppercase',
                   lineHeight: 1.2,
@@ -140,7 +144,7 @@ function BlockModalContent({
               >
                 Blokir Jadwal Lab
               </h2>
-              <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b', marginTop: '1px' }}>
+              <p style={{ fontSize: '0.68rem', fontWeight: 700, color: '#5C534E', marginTop: '1px' }}>
                 Maintenance / Agenda Khusus
               </p>
             </div>
@@ -159,13 +163,13 @@ function BlockModalContent({
               lineHeight: 0,
             }}
             onMouseEnter={(e) => {
-              ;(e.currentTarget as HTMLButtonElement).style.background = '#f1f5f9'
-              ;(e.currentTarget as HTMLButtonElement).style.color = '#0f172a'
-              ;(e.currentTarget as HTMLButtonElement).style.borderColor = '#0f172a'
+              ;(e.currentTarget as HTMLButtonElement).style.background = '#F4F0E8'
+              ;(e.currentTarget as HTMLButtonElement).style.color = '#1F1A17'
+              ;(e.currentTarget as HTMLButtonElement).style.borderColor = '#1F1A17'
             }}
             onMouseLeave={(e) => {
               ;(e.currentTarget as HTMLButtonElement).style.background = 'none'
-              ;(e.currentTarget as HTMLButtonElement).style.color = '#64748b'
+              ;(e.currentTarget as HTMLButtonElement).style.color = '#5C534E'
               ;(e.currentTarget as HTMLButtonElement).style.borderColor = 'transparent'
             }}
           >
@@ -185,10 +189,10 @@ function BlockModalContent({
                 marginBottom: '1rem',
                 padding: '0.6rem 0.875rem',
                 borderRadius: '0.6rem',
-                background: '#fff1f2',
-                border: '2px solid #0f172a',
-                boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
-                color: '#be123c',
+                background: '#FDE8E6',
+                border: '2px solid #1F1A17',
+                boxShadow: '0 2px 6px rgba(31, 26, 23, 0.08)',
+                color: '#9E221A',
                 fontSize: '0.75rem',
                 fontWeight: 700,
               }}
@@ -212,40 +216,22 @@ function BlockModalContent({
                   display: 'block',
                   fontSize: '0.68rem',
                   fontWeight: 800,
-                  color: '#334155',
+                  color: '#5C534E',
                   textTransform: 'uppercase',
                   letterSpacing: '0.06em',
                   marginBottom: '0.35rem',
                 }}
               >
-                Laboratorium <span style={{ color: '#e11d48' }}>*</span>
+                Laboratorium <span style={{ color: '#C83228' }}>*</span>
               </label>
-              <select
+              <NeoSelect
                 id="bl-lab"
-                ref={firstInputRef}
                 value={labId}
-                onChange={(e) => setLabId(e.target.value)}
+                onChange={setLabId}
+                options={labs.map((l) => ({ value: l.id, label: l.name }))}
                 required
-                style={{
-                  width: '100%',
-                  borderRadius: '0.5rem',
-                  border: '2px solid #0f172a',
-                  background: '#ffffff',
-                  padding: '0.5rem 0.75rem',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  color: '#0f172a',
-                  boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
-                  outline: 'none',
-                  cursor: 'pointer',
-                }}
-              >
-                {labs.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
+                size="md"
+              />
             </div>
 
             {/* Tanggal */}
@@ -256,13 +242,13 @@ function BlockModalContent({
                   display: 'block',
                   fontSize: '0.68rem',
                   fontWeight: 800,
-                  color: '#334155',
+                  color: '#5C534E',
                   textTransform: 'uppercase',
                   letterSpacing: '0.06em',
                   marginBottom: '0.35rem',
                 }}
               >
-                Tanggal Pemblokiran <span style={{ color: '#e11d48' }}>*</span>
+                Tanggal Pemblokiran <span style={{ color: '#C83228' }}>*</span>
               </label>
               <input
                 id="bl-date"
@@ -273,13 +259,13 @@ function BlockModalContent({
                 style={{
                   width: '100%',
                   borderRadius: '0.5rem',
-                  border: '2px solid #0f172a',
-                  background: '#fef9c3',
+                  border: '2px solid #1F1A17',
+                  background: '#FBF0D9',
                   padding: '0.5rem 0.75rem',
                   fontSize: '0.8rem',
                   fontWeight: 700,
-                  color: '#0f172a',
-                  boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08)',
+                  color: '#1F1A17',
+                  boxShadow: '0 2px 6px rgba(31, 26, 23, 0.08)',
                   outline: 'none',
                 }}
               />
@@ -465,6 +451,7 @@ function BlockModalContent({
 export function BlockLabModal({ labs, defaultDate }: Props) {
   const router = useRouter()
   const [open, setOpen]           = useState(false)
+  const [closing, setClosing]     = useState(false)   // drives exit animation
   const [labId, setLabId]         = useState(labs[0]?.id ?? '')
   const [date, setDate]           = useState(defaultDate)
   const [startTime, setStartTime] = useState('08:00')
@@ -475,12 +462,16 @@ export function BlockLabModal({ labs, defaultDate }: Props) {
   const firstInputRef             = useRef<HTMLSelectElement>(null)
   const [mounted]                 = useState(() => typeof document !== 'undefined')
 
+  /* Animate out then unmount */
   const handleClose = useCallback(() => {
-    setOpen(false)
+    setClosing(true)
     setError(null)
+    setTimeout(() => {
+      setOpen(false)
+      setClosing(false)
+    }, 170) // matches neo-modal-out duration
   }, [])
 
-  // Portal needs document — only available client-side
   // Auto-focus first input when opened
   useEffect(() => {
     if (open) setTimeout(() => firstInputRef.current?.focus(), 50)
@@ -539,9 +530,13 @@ export function BlockLabModal({ labs, defaultDate }: Props) {
       }
 
       setReason('')
-      setOpen(false)
-      setError(null)
-      router.refresh()
+      setClosing(true)
+      setTimeout(() => {
+        setOpen(false)
+        setClosing(false)
+        setError(null)
+        router.refresh()
+      }, 170)
     } catch {
       setError('Terjadi kesalahan jaringan.')
     } finally {
@@ -580,6 +575,7 @@ export function BlockLabModal({ labs, defaultDate }: Props) {
           onClose={handleClose}
           onSubmit={handleSubmit}
           firstInputRef={firstInputRef}
+          closing={closing}
         />,
         document.body,
       )}

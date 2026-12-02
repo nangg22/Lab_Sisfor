@@ -108,10 +108,10 @@ export function PrintTicketButton({ booking }: Props) {
             width: 100%;
             margin: 0;
             padding: 24px;
-            background: white !important;
-            color: black !important;
+            background: #FCFBF8 !important;
+            color: #1F1A17 !important;
             box-shadow: none !important;
-            border: 2px solid #000 !important;
+            border: 2px solid #1F1A17 !important;
           }
           header,
           nav,

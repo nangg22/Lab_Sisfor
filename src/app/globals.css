@@ -1,9 +1,440 @@
-/* ─── System font stack; avoids a build-time dependency on Google Fonts ─── */
-
+/* ─── System font stack ─── */
 @import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════════════
+   MOTION SYSTEM — Warm Academic Neo-Brutalism
+   Character: snappy / mechanical / tactile. No gooey/slow easing.
+   All durations ≤ 220ms. Reduced-motion: show content, skip anim.
+═══════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── Easing curves ── */
+  --ease-snappy:  cubic-bezier(0.22, 1, 0.36, 1);   /* fast-out / precision landing */
+  --ease-tactile: cubic-bezier(0.34, 1.45, 0.64, 1); /* slight overshoot for badges & pop */
+
+  /* ── Duration scale ── */
+  --dur-press:    100ms;  /* button active state */
+  --dur-hover:    150ms;  /* hover transitions */
+  --dur-pop:      180ms;  /* modal / card pop-in */
+  --dur-page:     160ms;  /* view transitions */
+}
+
+/* ── Keyframes ── */
+@keyframes neo-pop {
+  0%   { opacity: 0; transform: scale(0.94) translateY(6px); }
+  100% { opacity: 1; transform: scale(1)    translateY(0); }
+}
+@keyframes neo-popover {
+  0%   { opacity: 0; transform: scale(0.95) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1)    translateY(0); }
+}
+@keyframes neo-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+@keyframes neo-success-pulse {
+  0%   { transform: scale(0.7); }
+  60%  { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+@keyframes neo-bell-ring {
+  0%, 100% { transform: rotate(0deg); }
+  15%       { transform: rotate(14deg); }
+  30%       { transform: rotate(-10deg); }
+  45%       { transform: rotate(8deg); }
+  60%       { transform: rotate(-6deg); }
+  75%       { transform: rotate(3deg); }
+}
+@keyframes neo-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Animation utility classes ── */
+.animate-neo-pop {
+  animation: neo-pop var(--dur-pop) var(--ease-tactile) both;
+}
+.animate-neo-popover {
+  animation: neo-popover var(--dur-hover) var(--ease-snappy) both;
+}
+.animate-neo-shake {
+  animation: neo-shake 300ms ease-in-out both;
+}
+.animate-neo-success-pulse {
+  animation: neo-success-pulse 240ms var(--ease-tactile) both;
+}
+.animate-neo-bell {
+  animation: neo-bell-ring 600ms var(--ease-snappy) both;
+}
+.animate-fade-in {
+  animation: neo-fade-in var(--dur-hover) ease both;
+}
+
+/* ── Stagger follow-through ── */
+.stagger-item {
+  animation-delay: calc(var(--stagger-index, 0) * 30ms);
+}
+
+/* ── View Transition — page navigation fade+shift ── */
+::view-transition-old(root) {
+  animation: 160ms var(--ease-snappy) both neo-vt-out;
+}
+::view-transition-new(root) {
+  animation: 160ms var(--ease-snappy) both neo-vt-in;
+}
+@keyframes neo-vt-out {
+  to   { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes neo-vt-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+/* Tab content slide (direction driven by --slide-from CSS var) */
+@keyframes tabContentIn {
+  from { opacity: 0; transform: translateX(var(--slide-from, 8px)); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ── Spring physics curves ── */
+:root {
+  --ease-spring:      cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring-soft: cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes neo-spring-popover {
+  0%   { opacity: 0; transform: scale(0.86) translateY(-10px); }
+  65%  { opacity: 1; transform: scale(1.02) translateY(2px); }
+  100% { opacity: 1; transform: scale(1)    translateY(0); }
+}
+@keyframes neo-bell-spring {
+  0%, 100% { transform: rotate(0deg); }
+  18%       { transform: rotate(-16deg); }
+  36%       { transform: rotate(14deg); }
+  54%       { transform: rotate(-9deg); }
+  72%       { transform: rotate(5deg); }
+  88%       { transform: rotate(-2deg); }
+}
+@keyframes neo-spring-item {
+  0%   { opacity: 0; transform: translateY(8px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+.animate-spring-popover {
+  animation: neo-spring-popover 260ms var(--ease-spring-soft) forwards;
+}
+.animate-bell-spring {
+  transform-origin: top center;
+  animation: neo-bell-spring 420ms ease-out;
+}
+.animate-spring-item {
+  opacity: 0;
+  animation: neo-spring-item 240ms var(--ease-spring-soft) forwards;
+  animation-delay: calc(var(--stagger-index, 0) * 35ms);
+}
+
+/* ── Universal Dropdown / Select animations ───────────────────── */
+
+@keyframes neo-dropdown-in-down {
+  0%   { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  70%  { opacity: 1; transform: translateY(1px)  scale(1.008); }
+  100% { opacity: 1; transform: translateY(0)    scale(1); }
+}
+@keyframes neo-dropdown-out-down {
+  0%   { opacity: 1; transform: translateY(0)   scale(1); }
+  100% { opacity: 0; transform: translateY(-6px) scale(0.96); }
+}
+@keyframes neo-dropdown-in-up {
+  0%   { opacity: 0; transform: translateY(8px)  scale(0.96); }
+  70%  { opacity: 1; transform: translateY(-1px) scale(1.008); }
+  100% { opacity: 1; transform: translateY(0)    scale(1); }
+}
+@keyframes neo-dropdown-out-up {
+  0%   { opacity: 1; transform: translateY(0)  scale(1); }
+  100% { opacity: 0; transform: translateY(6px) scale(0.96); }
+}
+
+.animate-dropdown-in-down  { transform-origin: top center;    animation: neo-dropdown-in-down  200ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards; }
+.animate-dropdown-out-down { transform-origin: top center;    animation: neo-dropdown-out-down 140ms cubic-bezier(0.4, 0, 1, 1)         forwards; }
+.animate-dropdown-in-up    { transform-origin: bottom center; animation: neo-dropdown-in-up    200ms cubic-bezier(0.22, 1.28, 0.36, 1) forwards; }
+.animate-dropdown-out-up   { transform-origin: bottom center; animation: neo-dropdown-out-up   140ms cubic-bezier(0.4, 0, 1, 1)         forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dropdown-in-down,
+  .animate-dropdown-out-down,
+  .animate-dropdown-in-up,
+  .animate-dropdown-out-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ── "Lainnya" popover animations (bottom dock) ───────────────── */
+
+@keyframes neo-popover-in {
+  0%   { opacity: 0; transform: translateY(10px) scale(0.92); }
+  70%  { opacity: 1; transform: translateY(-2px) scale(1.015); }
+  100% { opacity: 1; transform: translateY(0)    scale(1); }
+}
+@keyframes neo-popover-out {
+  0%   { opacity: 1; transform: translateY(0)   scale(1); }
+  100% { opacity: 0; transform: translateY(8px) scale(0.94); }
+}
+
+.animate-popover-in {
+  transform-origin: bottom right;
+  animation: neo-popover-in 210ms cubic-bezier(0.22, 1.3, 0.36, 1) forwards;
+}
+.animate-popover-out {
+  transform-origin: bottom right;
+  animation: neo-popover-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-popover-in,
+  .animate-popover-out {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ── Block-Lab Modal animations ───────────────────────────────── */
+
+@keyframes neo-backdrop-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes neo-backdrop-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes neo-modal-in {
+  0%   { opacity: 0; transform: translateY(22px) scale(0.94); }
+  68%  { opacity: 1; transform: translateY(-2px) scale(1.012); }
+  100% { opacity: 1; transform: translateY(0)   scale(1); }
+}
+@keyframes neo-modal-out {
+  0%   { opacity: 1; transform: translateY(0)   scale(1); }
+  100% { opacity: 0; transform: translateY(16px) scale(0.95); }
+}
+@keyframes neo-lock-latch {
+  0%, 100% { transform: rotate(0deg)   scale(1); }
+  25%       { transform: rotate(-10deg) scale(1.08); }
+  55%       { transform: rotate(8deg)   scale(1.05); }
+  80%       { transform: rotate(-4deg)  scale(1.02); }
+}
+
+.animate-backdrop-in  { animation: neo-backdrop-in  200ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.animate-backdrop-out { animation: neo-backdrop-out 170ms cubic-bezier(0.4, 0, 1, 1)     forwards; }
+.animate-modal-in     { animation: neo-modal-in     260ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards; }
+.animate-modal-out    { animation: neo-modal-out    170ms cubic-bezier(0.4, 0, 1, 1)        forwards; }
+.animate-lock-latch   { animation: neo-lock-latch   420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-backdrop-in,
+  .animate-backdrop-out,
+  .animate-modal-in,
+  .animate-modal-out,
+  .animate-lock-latch {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ── Landing page idle animations ─────────────────────────────── */
+
+@keyframes neo-badge-bob {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50%       { transform: translateY(-5px) rotate(-2deg); }
+}
+@keyframes neo-arrow-nudge {
+  0%, 60%, 100% { transform: translateX(0px); }
+  75%           { transform: translateX(4px); }
+  88%           { transform: translateX(1px); }
+}
+@keyframes neo-card-idle-wave {
+  0%, 72%, 100% {
+    transform: translateY(0px);
+    box-shadow: 4px 4px 0px 0px #1F1A17;
+  }
+  84% {
+    transform: translateY(-6px);
+    box-shadow: 6px 8px 0px 0px #1F1A17;
+  }
+}
+@keyframes sheen-sweep {
+  0% { transform: translateX(-150%) skewX(-22deg); opacity: 0; }
+  15% { opacity: 1; }
+  55% { transform: translateX(260%) skewX(-22deg); opacity: 1; }
+  65%, 100% { transform: translateX(260%) skewX(-22deg); opacity: 0; }
+}
+
+.animate-badge-bob {
+  animation: neo-badge-bob 4s ease-in-out infinite;
+}
+.animate-arrow-nudge {
+  display: inline-block;
+  animation: neo-arrow-nudge 3.2s ease-in-out infinite;
+}
+.animate-card-idle {
+  animation: neo-card-idle-wave 6.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.animate-card-idle:hover {
+  animation-play-state: paused;
+  transform: translateY(-5px) !important;
+  box-shadow: 6px 7px 0px 0px #1F1A17 !important;
+}
+/* stagger delays */
+.animate-card-idle-d1 { animation-delay: 0s; }
+.animate-card-idle-d2 { animation-delay: 2.2s; }
+.animate-card-idle-d3 { animation-delay: 4.4s; }
+
+.animate-sheen {
+  animation: sheen-sweep 4.5s ease-in-out infinite;
+}
+
+/* ── Landing page idle animations — reduced motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .animate-badge-bob,
+  .animate-arrow-nudge,
+  .animate-card-idle,
+  .animate-sheen {
+    animation: none !important;
+  }
+  .animate-card-idle:hover {
+    transform: translateY(-3px) !important;
+  }
+}
+
+/* ── Login page ambient animations ─────────────────────────────────────── */
+
+@keyframes neo-gradient-flow {
+  0%   { background-position: 0%   50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0%   50%; }
+}
+@keyframes neo-ambient-float {
+  0%, 100% { transform: translate3d(0,    0,  0) rotate(0deg); }
+  50%       { transform: translate3d(0, -10px, 0) rotate(1.5deg); }
+}
+@keyframes neo-orb-drift {
+  0%, 100% { transform: translate3d(0,    0,  0) scale(1); }
+  33%       { transform: translate3d( 18px, -14px, 0) scale(1.04); }
+  66%       { transform: translate3d(-14px,  12px, 0) scale(0.97); }
+}
+@keyframes neo-cta-shimmer {
+  0%,  75% { transform: translateX(-120%) skewX(-20deg); }
+  100%      { transform: translateX(260%)  skewX(-20deg); }
+}
+
+.animate-login-gradient {
+  background-size: 200% 200%;
+  animation: neo-gradient-flow 14s ease-in-out infinite;
+}
+.animate-ambient-float {
+  animation: neo-ambient-float 5.5s ease-in-out infinite;
+}
+.animate-orb-drift {
+  animation: neo-orb-drift 16s ease-in-out infinite;
+}
+.animate-cta-shimmer {
+  animation: neo-cta-shimmer 4.5s ease-in-out infinite;
+}
+
+/* ── Admin Labs: kebab menu item stagger + status badge pop ── */
+@keyframes kebabItemIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes neo-pencil-tilt {
+  0%   { transform: rotate(0deg)   translate(0,    0); }
+  40%  { transform: rotate(-14deg) translate(1px, -1px); }
+  75%  { transform: rotate(-6deg)  translate(2px,  0); }
+  100% { transform: rotate(-10deg) translate(1.5px, -0.5px); }
+}
+.kebab-item {
+  animation: kebabItemIn 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+.kebab-item:hover {
+  background-color: #EDE6D8;
+}
+
+@keyframes statusBadgePop {
+  0%   { transform: scale(0.85); }
+  60%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DESIGN TOKENS — Warm Academic Neo-Brutalism
+   Primary: Deep Maroon  |  Canvas: Broken White  |  Accent: Forest Green
+   Shadow/Border: Warm Charcoal  |  Highlight: Warm Ochre
+═══════════════════════════════════════════════════════════════ */
 
 :root {
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* ── Colour Palette — Warm Academic Neo-Brutalism v2 ── */
+
+  /* Primary – Deep Maroon */
+  --clr-primary:        #5C1624;
+  --clr-primary-hover:  #47101B;
+  --clr-primary-light:  #732031;
+  --clr-primary-tint:   #F2DFE3;
+
+  /* Secondary – Deep Forest Green */
+  --clr-green:          #1B4332;
+  --clr-green-hover:    #133124;
+  --clr-green-light:    #265943;
+  --clr-green-tint:     #D8E8DF;
+  --clr-green-border:   #6DAF8D;
+
+  /* Canvas – Warm Parchment */
+  --clr-canvas:         #E6DEC8;
+
+  /* Surface – Broken White */
+  --clr-surface:        #F6F1E7;
+  --clr-surface-hover:  #EDE6D8;
+  --clr-surface-subtle: #E6DEC8;
+
+  /* Top Navbar – Soft Sand */
+  --clr-navbar:         #EFE8DA;
+
+  /* Ink & Border – Warm Charcoal */
+  --clr-ink:            #1F1A17;
+  --clr-ink-muted:      #574E48;
+  --clr-ink-subtle:     #857A73;
+  --clr-divider:        #CFC5B2;
+
+  /* Accent – Antique Ochre */
+  --clr-ochre:          #D4952A;
+  --clr-ochre-hover:    #BC801D;
+  --clr-ochre-text:     #784F08;
+  --clr-ochre-tint:     #F7E8C8;
+
+  /* Danger – Bright Vermilion */
+  --clr-danger:         #C43127;
+  --clr-danger-hover:   #A1241C;
+  --clr-danger-text:    #8A1E16;
+  --clr-danger-tint:    #FADFD9;
+
+  /* Neutral – Warm Taupe */
+  --clr-taupe:          #78716C;
+  --clr-taupe-text:     #4A433D;
+  --clr-taupe-tint:     #E4DDD3;
+
+  /* Dusty Steel Blue (schedule lab 3) */
+  --clr-steel:          #284B63;
+  --clr-steel-tint:     #DDE8F0;
+
+  /* Soft Terracotta (schedule lab 4) */
+  --clr-terra:          #8C3B2B;
+  --clr-terra-tint:     #F3E0D8;
 }
 
 *, *::before, *::after {
@@ -21,8 +452,8 @@ body {
   font-size: 14px;
   line-height: 1.5;
   letter-spacing: -0.012em;
-  color: #0f172a;
-  background-color: #f8fafc;
+  color: var(--clr-ink);
+  background-color: var(--clr-canvas);  /* #E6DEC8 — Warm Parchment */
   min-height: 100vh;
 }
 
@@ -33,109 +464,171 @@ body {
   z-index: 100;
   transform: translateY(-180%);
   border-radius: 0.75rem;
-  background: #0f172a;
-  color: #fff;
+  background: var(--clr-ink);
+  color: var(--clr-surface);
   padding: 0.7rem 1rem;
   font-size: 0.75rem;
   font-weight: 800;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 8px 20px rgba(31, 26, 23, 0.18);
   transition: transform 160ms ease;
 }
 .skip-link:focus { transform: translateY(0); }
 
 :focus-visible {
-  outline: 3px solid #f59e0b;
+  outline: 3px solid var(--clr-ochre);
   outline-offset: 3px;
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   HYBRID DESIGN: Pop Neo-Academic + Modern Clean EdTech
+   NEO-BRUTALISM CARD SYSTEM  —  Warm Academic
 ═══════════════════════════════════════════════════════════════ */
 
 .neo-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--clr-surface);     /* #F6F1E7 */
+  border: 2px solid var(--clr-ink);
   border-radius: 1rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  transition: box-shadow 0.15s ease-in-out, border-color 0.15s ease-in-out;
+  box-shadow: 3px 3px 0px 0px var(--clr-ink);
+  transition:
+    box-shadow  var(--dur-hover) var(--ease-snappy),
+    transform   var(--dur-hover) var(--ease-snappy);
 }
 .neo-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+  box-shadow: 5px 5px 0px 0px var(--clr-ink);
+  transform: translate(-0.5px, -0.5px);
 }
 .neo-card-flat {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--clr-surface);
+  border: 1.5px solid var(--clr-divider);
   border-radius: 1rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
 }
-.neo-card-blue {
-  background-color: #1d4ed8;
-  color: #ffffff;
-  border: 1px solid #2563eb;
-  border-radius: 1rem;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
-}
+
+/* Stat card variants */
 .neo-card-yellow {
-  background-color: #facc15;
-  color: #0f172a;
-  border: 1px solid #eab308;
+  background-color: var(--clr-ochre-tint);
+  color: var(--clr-ink);
+  border: 2px solid var(--clr-ink);
   border-radius: 1rem;
-  box-shadow: 0 4px 10px rgba(234, 179, 8, 0.16);
+  box-shadow: 3px 3px 0px 0px var(--clr-ink);
 }
 .neo-card-green {
-  background-color: #22c55e;
-  color: #ffffff;
-  border: 1px solid #16a34a;
+  background-color: var(--clr-green-tint);
+  color: var(--clr-green);
+  border: 2px solid var(--clr-ink);
   border-radius: 1rem;
-  box-shadow: 0 4px 10px rgba(22, 163, 74, 0.16);
-}
-.neo-card-red {
-  background-color: #ef4444;
-  color: #ffffff;
-  border: 1px solid #dc2626;
-  border-radius: 1rem;
-  box-shadow: 0 4px 10px rgba(220, 38, 38, 0.16);
+  box-shadow: 3px 3px 0px 0px var(--clr-ink);
 }
 .neo-card-dark {
-  background-color: #0f172a;
-  color: #ffffff;
-  border: 1px solid #1e293b;
+  background-color: var(--clr-ink);
+  color: var(--clr-surface);
+  border: 2px solid #2E2822;
   border-radius: 1rem;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.18);
+  box-shadow: 3px 3px 0px 0px rgba(0,0,0,0.5);
 }
+.neo-card-blue {
+  background-color: var(--clr-steel-tint);
+  color: var(--clr-steel);
+  border: 2px solid var(--clr-ink);
+  border-radius: 1rem;
+  box-shadow: 3px 3px 0px 0px var(--clr-ink);
+}
+.neo-card-red {
+  background-color: var(--clr-danger-tint);
+  color: var(--clr-danger);
+  border: 2px solid var(--clr-ink);
+  border-radius: 1rem;
+  box-shadow: 3px 3px 0px 0px var(--clr-ink);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NEO-BRUTALISM BUTTON SYSTEM  —  Warm Academic
+═══════════════════════════════════════════════════════════════ */
+
 .neo-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  font-weight: 700;
-  border: 1px solid #cbd5e1;
+  font-weight: 800;
+  border: 1.5px solid var(--clr-ink);
   border-radius: 0.75rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-  transition: background-color 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
+  box-shadow: 2px 2px 0px 0px var(--clr-ink);
+  /* Snappy mechanical press physics */
+  transition:
+    transform     var(--dur-press)  var(--ease-snappy),
+    box-shadow    var(--dur-press)  var(--ease-snappy),
+    background-color var(--dur-hover) ease;
 }
-.neo-btn:hover {
-  border-color: #94a3b8;
-  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
+.neo-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px 0px var(--clr-ink);
 }
-.neo-btn:active {
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+.neo-btn:active:not(:disabled) {
+  /* Press into shadow — Doherty Threshold (<100ms) */
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
+.neo-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Primary — Deep Maroon */
 .neo-btn-primary {
-  background-color: #2563eb;
-  color: #ffffff;
+  background-color: var(--clr-primary);
+  color: var(--clr-surface);
+  border-color: var(--clr-ink);
 }
-.neo-btn-primary:hover {
-  background-color: #1d4ed8;
+.neo-btn-primary:hover:not(:disabled) {
+  background-color: var(--clr-primary-hover);
 }
+
+/* White / Secondary */
 .neo-btn-white {
-  background-color: #ffffff;
-  color: #0f172a;
+  background-color: var(--clr-surface);
+  color: var(--clr-ink);
+  border-color: var(--clr-ink);
 }
-.neo-btn-white:hover {
-  background-color: #f1f5f9;
+.neo-btn-white:hover:not(:disabled) {
+  background-color: var(--clr-surface-hover);
 }
+
+/* Accent / Highlight — Antique Ochre */
+.neo-btn-accent {
+  background-color: var(--clr-ochre);
+  color: var(--clr-ink);
+  border-color: var(--clr-ink);
+}
+.neo-btn-accent:hover:not(:disabled) {
+  background-color: var(--clr-ochre-hover);
+}
+
+/* Success — Deep Forest Green */
+.neo-btn-success {
+  background-color: var(--clr-green);
+  color: var(--clr-surface);
+  border-color: var(--clr-ink);
+}
+.neo-btn-success:hover:not(:disabled) {
+  background-color: var(--clr-green-hover);
+}
+
+/* Danger — Bright Vermilion */
+.neo-btn-danger {
+  background-color: var(--clr-danger);
+  color: var(--clr-surface);
+  border-color: var(--clr-ink);
+}
+.neo-btn-danger:hover:not(:disabled) {
+  background-color: var(--clr-danger-hover);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BADGE
+═══════════════════════════════════════════════════════════════ */
+
 .neo-badge {
   display: inline-flex;
   align-items: center;
@@ -143,26 +636,34 @@ body {
   font-weight: 700;
   font-size: 0.72rem;
   padding: 0.2rem 0.55rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--clr-divider);
   border-radius: 9999px;
-  box-shadow: none;
   line-height: 1;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   MOBILE DOCK
+═══════════════════════════════════════════════════════════════ */
+
 .mobile-dock-solid {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--clr-surface);
+  border: 1.5px solid var(--clr-divider);
   border-radius: 9999px;
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.16);
+  box-shadow: 0 10px 25px -5px rgba(31, 26, 23, 0.16), 2px 2px 0px 0px var(--clr-ink);
 }
 
-/* Shared motion language for navigation and approval feedback. */
+/* ═══════════════════════════════════════════════════════════════
+   MOTION & INTERACTION
+═══════════════════════════════════════════════════════════════ */
+
+/* Sidebar active indicator pill */
 .sidebar-active-pill {
   position: absolute;
   inset: 3px;
   z-index: 0;
   border-radius: 0.7rem;
-  background: linear-gradient(90deg, rgba(251, 191, 36, 0.12), rgba(251, 191, 36, 0.04));
-  box-shadow: inset 3px 0 0 #fbbf24;
+  background: linear-gradient(90deg, rgba(217, 155, 38, 0.14), rgba(217, 155, 38, 0.04));
+  box-shadow: inset 3px 0 0 var(--clr-ochre);
   animation: sidebarActiveEnter 280ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
@@ -171,12 +672,14 @@ body {
   position: relative;
   z-index: 1;
 }
+
+/* Approval button states */
 .approval-submit-button {
   transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 .approval-submit-button--completed {
-  background-color: #059669 !important;
-  border-color: #047857 !important;
+  background-color: var(--clr-green) !important;
+  border-color: var(--clr-green-hover) !important;
   animation: approvalSuccessPulse 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .approval-conflict-pulse {
@@ -185,6 +688,8 @@ body {
 .approval-checkmark {
   animation: approvalCheckmark 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* View transitions */
 ::view-transition-old(booking-card-*),
 ::view-transition-new(booking-card-*) {
   animation-duration: 460ms;
@@ -193,6 +698,7 @@ body {
 }
 ::view-transition-old(booking-card-*) { animation-name: bookingCardExit; }
 ::view-transition-new(booking-card-*) { animation-name: bookingCardEnter; }
+
 @keyframes bookingCardExit {
   to { opacity: 0; transform: scale(0.92); filter: blur(3px); }
 }
@@ -204,8 +710,8 @@ body {
   to { opacity: 1; transform: scaleX(1); }
 }
 @keyframes approvalSuccessPulse {
-  0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.42); }
-  65% { transform: scale(1.02); box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
+  0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(31, 78, 61, 0.42); }
+  65% { transform: scale(1.02); box-shadow: 0 0 0 9px rgba(31, 78, 61, 0); }
   100% { transform: scale(1); }
 }
 @keyframes approvalCheckmark {
@@ -213,28 +719,14 @@ body {
   to { opacity: 1; transform: scale(1) rotate(0); }
 }
 @keyframes approvalConflictPulse {
-  0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.36), 0 1px 3px rgba(15, 23, 42, 0.06); }
-  65% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0), 0 4px 12px rgba(244, 63, 94, 0.16); }
-  100% { box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); }
+  0% { box-shadow: 0 0 0 0 rgba(200, 50, 40, 0.36), 0 1px 3px rgba(31, 26, 23, 0.06); }
+  65% { box-shadow: 0 0 0 10px rgba(200, 50, 40, 0), 0 4px 12px rgba(200, 50, 40, 0.16); }
+  100% { box-shadow: 0 1px 3px rgba(31, 26, 23, 0.06); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .sidebar-active-pill,
-  .approval-submit-button--completed,
-  .approval-checkmark {
-    animation: none;
-  }
-  .approval-conflict-pulse { animation: none; }
-  .approval-submit-button,
-  .ticket-card,
-  .ticket-card__sheen,
-  .skip-link {
-    transition: none;
-  }
-  .ticket-card { transform: none; transition: none; }
-  .ticket-card__sheen { display: none; }
-}
+/* ═══════════════════════════════════════════════════════════════
+   TICKET CARD  (booking print ticket)
+═══════════════════════════════════════════════════════════════ */
 
 .ticket-card {
   --ticket-rotate-x: 0deg;
@@ -242,20 +734,20 @@ body {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid #fbbf24;
+  border: 1px solid var(--clr-ochre);
   border-radius: 1rem;
-  color: #0f172a;
-  background: #fffbeb;
-  box-shadow: 0 18px 38px rgba(15, 23, 42, 0.12), 0 3px 8px rgba(15, 23, 42, 0.06);
+  color: var(--clr-ink);
+  background: var(--clr-ochre-tint);
+  box-shadow: 0 18px 38px rgba(31, 26, 23, 0.12), 0 3px 8px rgba(31, 26, 23, 0.06);
   transform: perspective(900px) rotateX(var(--ticket-rotate-x)) rotateY(var(--ticket-rotate-y));
   transform-style: preserve-3d;
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
   will-change: transform;
 }
 .ticket-card:hover {
-  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.16), 0 5px 12px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 48px rgba(31, 26, 23, 0.16), 0 5px 12px rgba(31, 26, 23, 0.08);
 }
-.ticket-card--approved { background: #ecfdf5; border-color: #34d399; }
+.ticket-card--approved { background: var(--clr-green-tint); border-color: var(--clr-green-border); }
 .ticket-card--rejected,
 .ticket-card--cancelled { filter: saturate(0.72); }
 .ticket-card__sheen {
@@ -263,7 +755,7 @@ body {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.6) 42%, transparent 58%);
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.5) 42%, transparent 58%);
   background-size: 220% 100%;
   background-position: 120% 0;
   opacity: 0;
@@ -281,33 +773,129 @@ body {
   gap: 1rem;
   padding: 1rem 1.15rem;
 }
-.ticket-card__header { background: #fbbf24; }
+.ticket-card__header { background: var(--clr-ochre); }
 .ticket-card__header h3 { margin-top: 0.2rem; font-size: 1.05rem; font-weight: 900; letter-spacing: -0.025em; }
 .ticket-card__eyebrow { font-size: 0.62rem; font-weight: 900; letter-spacing: 0.1em; }
-.ticket-card__status { border-radius: 999px; background: #0f172a; color: #fff; padding: 0.3rem 0.55rem; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.06em; }
-.ticket-card__perforation { height: 0.75rem; border-bottom: 2px dashed rgba(15, 23, 42, 0.22); }
+.ticket-card__status { border-radius: 999px; background: var(--clr-ink); color: var(--clr-surface); padding: 0.3rem 0.55rem; font-size: 0.62rem; font-weight: 900; letter-spacing: 0.06em; }
+.ticket-card__perforation { height: 0.75rem; border-bottom: 2px dashed rgba(31, 26, 23, 0.22); }
 .ticket-card__body { display: grid; gap: 0.8rem; padding: 1.1rem 1.15rem; }
 .ticket-card__body div { display: grid; gap: 0.15rem; }
-.ticket-card__body span { color: #64748b; font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.ticket-card__body span { color: var(--clr-ink-muted); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
 .ticket-card__body strong { font-size: 0.82rem; line-height: 1.35; }
-.ticket-card__footer { align-items: center; border-top: 1px solid rgba(15, 23, 42, 0.12); color: #475569; font-size: 0.68rem; font-weight: 800; }
+.ticket-card__footer { align-items: center; border-top: 1px solid rgba(31, 26, 23, 0.12); color: var(--clr-ink-muted); font-size: 0.68rem; font-weight: 800; }
 
 @media print {
   .ticket-card { display: none !important; }
 }
 
-/* ─── Scrollbar ─── */
+/* ═══════════════════════════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════════════════════════ */
+
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+::-webkit-scrollbar-thumb { background: var(--clr-divider); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #C6BAB0; }
 
 html, body {
   max-width: 100%;
-  overflow-x: clip; /* lebih aman dari hidden, tidak merusak position: sticky */
+  overflow-x: clip;
 }
 
 img, svg, video, canvas {
   max-width: 100%;
   height: auto;
+}
+
+/* ── Background notifikasi unread ── */
+.notif-unread { background-color: #F2DFE3; }
+
+/* ── Sidebar nav helpers ───────────────────────────────────────────────────
+ * Pure CSS :hover so the browser clears the state automatically on navigation.
+ * No JS onMouseEnter/onMouseLeave needed → no stale background after click.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+/* Inactive menu items: maroon overlay on hover, cleared by browser on nav */
+.sidebar-nav-item-hover:hover {
+  background-color: #732031;
+  color: #F6F1E7 !important;
+}
+
+/* Toggle / utility buttons inside the sidebar header + footer */
+.sidebar-nav-btn:hover {
+  background-color: #5C1624 !important;
+  color: #F6F1E7 !important;
+}
+
+/* Logout button specific hover */
+.sidebar-nav-btn.logout-btn:hover {
+  background-color: rgba(196, 49, 39, 0.3) !important;
+  color: #FADFD9 !important;
+  border-color: #C43127 !important;
+}
+
+/* ── Mobile dock: hover ditangani via JS onMouseEnter/Leave di komponen,
+ * bukan CSS :hover, agar tidak stuck setelah touch-tap di mobile.
+ * Kelas .dock-nav-item tidak lagi digunakan.
+ * ───────────────────────────────────────────── */
+
+/* ═══════════════════════════════════════════════════════════════
+   REDUCED MOTION
+═══════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  /* Kill all custom animations — but keep content visible */
+  .animate-neo-pop,
+  .animate-neo-popover,
+  .animate-neo-shake,
+  .animate-neo-success-pulse,
+  .animate-neo-bell,
+  .animate-fade-in,
+  .stagger-item,
+  .kebab-item,
+  .animate-spring-popover,
+  .animate-bell-spring,
+  .animate-spring-item,
+  .animate-login-gradient,
+  .animate-ambient-float,
+  .animate-orb-drift,
+  .animate-cta-shimmer {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* Kill view transitions */
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none !important; }
+
+  /* Kill card/button motion */
+  .neo-btn,
+  .neo-card {
+    transition: background-color 0ms, color 0ms !important;
+  }
+  .neo-btn:hover:not(:disabled),
+  .neo-btn:active:not(:disabled),
+  .neo-card:hover {
+    transform: none !important;
+    box-shadow: 2px 2px 0px 0px var(--clr-ink) !important;
+  }
+
+  /* Kill all legacy animations */
+  .sidebar-active-pill,
+  .approval-submit-button--completed,
+  .approval-checkmark,
+  .approval-conflict-pulse {
+    animation: none;
+  }
+  .approval-submit-button,
+  .ticket-card,
+  .ticket-card__sheen,
+  .skip-link {
+    transition: none;
+  }
+  .ticket-card { transform: none; }
+  .ticket-card__sheen { display: none; }
 }

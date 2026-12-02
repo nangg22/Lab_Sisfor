@@ -3,26 +3,30 @@ import { cn } from '@/lib/utils'
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline'
+  variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'accent' | 'ghost' | 'outline'
   size?: 'sm' | 'md' | 'lg'
   loading?: boolean
 }
 
 const variantClasses: Record<string, string> = {
   primary:
-    'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 disabled:bg-blue-300',
+    'bg-[#5C1624] text-[#F6F1E7] border border-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17] hover:bg-[#47101B] disabled:bg-[#E3BCC3]',
   secondary:
-    'bg-gray-100 text-gray-900 hover:bg-gray-200 focus:ring-gray-400 disabled:bg-gray-50',
+    'bg-[#F6F1E7] text-[#1F1A17] border border-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17] hover:bg-[#EDE6D8] disabled:opacity-50',
   danger:
-    'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 disabled:bg-red-300',
+    'bg-[#C43127] text-[#F6F1E7] border border-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17] hover:bg-[#A1241C] disabled:bg-[#FADFD9]',
+  success:
+    'bg-[#1B4332] text-[#F6F1E7] border border-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17] hover:bg-[#133124] disabled:bg-[#D8E8DF]',
+  accent:
+    'bg-[#D4952A] text-[#1F1A17] border border-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17] hover:bg-[#BC801D] disabled:opacity-50',
   ghost:
-    'text-gray-700 hover:bg-gray-100 focus:ring-gray-300 disabled:text-gray-400',
+    'text-[#574E48] hover:bg-[#E6DEC8] border border-transparent disabled:text-[#857A73]',
   outline:
-    'border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-gray-300 disabled:text-gray-400',
+    'border border-[#CFC5B2] text-[#1F1A17] bg-[#F6F1E7] hover:bg-[#EDE6D8] disabled:text-[#857A73]',
 }
 
 const sizeClasses: Record<string, string> = {
-  sm: 'px-3 py-1.5 text-sm',
+  sm: 'px-3 py-1.5 text-xs',
   md: 'px-4 py-2 text-sm',
   lg: 'px-6 py-3 text-base',
 }
@@ -45,10 +49,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || loading}
         className={cn(
-          'inline-flex items-center justify-center gap-2 rounded-lg font-medium',
-          'transition-colors duration-150',
-          'focus:outline-none focus:ring-2 focus:ring-offset-2',
-          'disabled:cursor-not-allowed',
+          'inline-flex items-center justify-center gap-2 rounded-lg font-bold',
+          'transition-[transform,box-shadow,background-color] duration-[100ms,100ms,150ms]',
+          'hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[3px_3px_0px_0px_#1F1A17]',
+          'active:translate-x-[2px] active:translate-y-[2px] active:shadow-none',
+          'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#D4952A]/50',
+          'disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-none',
           variantClasses[variant],
           sizeClasses[size],
           className
@@ -65,9 +71,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           >
             <circle
               className="opacity-25"
-              cx="12"
-              cy="12"
-              r="10"
+              cx="12" cy="12" r="10"
               stroke="currentColor"
               strokeWidth="4"
             />

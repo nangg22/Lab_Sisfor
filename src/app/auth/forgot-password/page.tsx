@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
         {/* Logo */}
         <div className="auth-logo">
           <div className="auth-logo-icon" aria-hidden="true">
-            <FlaskConical className="h-7 w-7 text-slate-900" strokeWidth={2.5} />
+            <img src="/logo-sisfor.svg" alt="Logo SISFOR UISI" className="w-full h-full object-contain select-none" />
           </div>
           <div style={{ textAlign: 'center' }}>
             <p className="auth-logo-title">SIP-Lab Sisfor</p>

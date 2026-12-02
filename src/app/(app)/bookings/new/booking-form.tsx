@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatTime } from '@/lib/utils'
+import { NeoSelect } from '@/components/ui/neo-select'
 import {
   AlertCircle,
   Clock,
@@ -53,8 +54,8 @@ const INFORMAL_WORDS = [
   'iseng', 'gajelas', 'capek', 'healing',
 ]
 
-const INPUT_CLS = 'w-full rounded-lg border-2 border-slate-900 bg-white px-3 py-2 text-sm font-medium text-slate-900 shadow-[2px_2px_0px_0px_#0f172a] placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500/20'
-const LABEL_CLS = 'block text-[11px] font-black uppercase tracking-wide text-slate-700 mb-1.5'
+const INPUT_CLS = 'w-full rounded-lg border-2 border-[#1F1A17] bg-[#FCFBF8] px-3 py-2 text-sm font-medium text-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17] placeholder:text-[#857A73] placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-[#6D1A29]/20'
+const LABEL_CLS = 'block text-[11px] font-black uppercase tracking-wide text-[#5C534E] mb-1.5'
 
 export function BookingForm({
   labs,
@@ -78,6 +79,7 @@ export function BookingForm({
   const [participantCount, setParticipantCount] = useState('')
   const [notes, setNotes]                     = useState('')
   const [errors, setErrors]                   = useState<Record<string, string>>({})
+  const [errorKey, setErrorKey]               = useState(0) // shake re-trigger
   const [loading, setLoading]                 = useState(false)
   const [serverError, setServerError]         = useState<string | null>(null)
   const [bookedSlots, setBookedSlots]         = useState<Slot[]>([])
@@ -238,7 +240,9 @@ export function BookingForm({
       else if (pCount > selectedLab.capacity) e.participantCount = `⚠️ Jumlah peserta (${pCount}) melebihi daya tampung lab (${selectedLab.capacity} orang).`
     }
     setErrors(e)
-    return Object.entries(e).filter(([k, v]) => !(k === 'participantCount' && v.startsWith('⚠️'))).length === 0
+    const hasBlockingErrors = Object.entries(e).filter(([k, v]) => !(k === 'participantCount' && v.startsWith('⚠️'))).length > 0
+    if (hasBlockingErrors) setErrorKey((k) => k + 1)
+    return !hasBlockingErrors
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -263,7 +267,12 @@ export function BookingForm({
       }),
     })
     const data = await res.json()
-    if (!res.ok) { setServerError(data.error ?? 'Terjadi kesalahan sistem.'); setLoading(false); return }
+    if (!res.ok) {
+      setServerError(data.error ?? 'Terjadi kesalahan sistem.')
+      setErrorKey((k) => k + 1)
+      setLoading(false)
+      return
+    }
     router.push(`/bookings/${data.id}`)
   }
 
@@ -274,32 +283,32 @@ export function BookingForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       {serverError && (
-        <div className="flex items-center gap-2.5 rounded-xl bg-rose-50 border-2 border-slate-900 shadow-[2px_2px_0px_0px_#0f172a] px-4 py-3 text-xs font-bold text-rose-700" role="alert">
+        <div className="flex items-center gap-2.5 rounded-xl bg-[#FDE8E6] border-2 border-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17] px-4 py-3 text-xs font-bold text-[#9E221A]" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} />{serverError}
         </div>
       )}
 
       {/* Jenis Peminjaman */}
       <div>
-        <span className={LABEL_CLS}>Jenis Peminjaman <span className="text-rose-500">*</span></span>
+        <span className={LABEL_CLS}>Jenis Peminjaman <span className="text-[#C83228]">*</span></span>
         <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => handleBookingTypeChange('ROOM')}
             className={`flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-all ${
               bookingType === 'ROOM'
-                ? 'border-slate-900 bg-amber-100 shadow-[3px_3px_0px_0px_#0f172a]'
-                : 'border-slate-200 bg-white hover:border-slate-400'
+                ? 'border-[#1F1A17] bg-[#FBF0D9] shadow-[3px_3px_0px_0px_#1F1A17]'
+                : 'border-[#DDD5C7] bg-[#FCFBF8] hover:border-[#857A73]'
             }`}
           >
-            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-slate-900 ${
-              bookingType === 'ROOM' ? 'bg-amber-300 text-slate-950' : 'bg-slate-100 text-slate-600'
+            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[#1F1A17] ${
+              bookingType === 'ROOM' ? 'bg-[#D99B26] text-[#1F1A17]' : 'bg-[#EFEAE0] text-[#5C534E]'
             }`}>
               <Building2 className="h-4 w-4" strokeWidth={2.5} />
             </div>
             <div>
-              <p className="text-xs font-black text-slate-900">Peminjaman Ruangan Lab</p>
-              <p className="text-[11px] font-bold text-slate-600 mt-0.5">
+              <p className="text-xs font-black text-[#1F1A17]">Peminjaman Ruangan Lab</p>
+              <p className="text-[11px] font-bold text-[#5C534E] mt-0.5">
                 Menggunakan ruangan lab penuh beserta fasilitas di dalamnya.
               </p>
             </div>
@@ -310,18 +319,18 @@ export function BookingForm({
             onClick={() => handleBookingTypeChange('EQUIPMENT')}
             className={`flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-all ${
               bookingType === 'EQUIPMENT'
-                ? 'border-slate-900 bg-blue-50 shadow-[3px_3px_0px_0px_#0f172a]'
-                : 'border-slate-200 bg-white hover:border-slate-400'
+                ? 'border-[#1F1A17] bg-[#E2EBF0] shadow-[3px_3px_0px_0px_#1F1A17]'
+                : 'border-[#DDD5C7] bg-[#FCFBF8] hover:border-[#857A73]'
             }`}
           >
-            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-slate-900 ${
-              bookingType === 'EQUIPMENT' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[#1F1A17] ${
+              bookingType === 'EQUIPMENT' ? 'bg-[#284B63] text-white' : 'bg-[#EFEAE0] text-[#5C534E]'
             }`}>
               <Monitor className="h-4 w-4" strokeWidth={2.5} />
             </div>
             <div>
-              <p className="text-xs font-black text-slate-900">Peminjaman Khusus / Alat</p>
-              <p className="text-[11px] font-bold text-slate-600 mt-0.5">
+              <p className="text-xs font-black text-[#1F1A17]">Peminjaman Khusus / Alat</p>
+              <p className="text-[11px] font-bold text-[#5C534E] mt-0.5">
                 Pinjam unit tertentu (seperti Komputer/PC, Smart TV, Proyektor, dll.).
               </p>
             </div>
@@ -331,42 +340,47 @@ export function BookingForm({
 
       {/* Lab selector */}
       <div>
-        <label htmlFor="bf-lab" className={LABEL_CLS}>Pilih Laboratorium <span className="text-rose-500">*</span></label>
-        <select id="bf-lab" value={labId} onChange={(e) => setLabId(e.target.value)} className={INPUT_CLS + ' cursor-pointer'}>
-          <option value="">-- Pilih Laboratorium --</option>
-          {labs.map((l) => (
-            <option key={l.id} value={l.id}>{l.name} — {l.location} (Kapasitas: {l.capacity} orang)</option>
-          ))}
-        </select>
-        {errors.lab && <p className="text-xs font-bold text-rose-600 mt-1">{errors.lab}</p>}
+        <label htmlFor="bf-lab" className={LABEL_CLS}>Pilih Laboratorium <span className="text-[#C83228]">*</span></label>
+        <NeoSelect
+          id="bf-lab"
+          value={labId}
+          onChange={setLabId}
+          options={[
+            { value: '', label: '-- Pilih Laboratorium --' },
+            ...labs.map((l) => ({ value: l.id, label: `${l.name} — ${l.location} (Kapasitas: ${l.capacity} orang)` })),
+          ]}
+          required
+          size="md"
+        />
+        {errors.lab && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.lab}</p>}
       </div>
 
       {/* Include Peminjaman / Inventaris Checklist */}
       {labId && (
-        <div className="rounded-xl border-2 border-slate-900 bg-slate-50 p-4 space-y-3 shadow-[2px_2px_0px_0px_#0f172a]">
+        <div className="rounded-xl border-2 border-[#1F1A17] bg-[#F4F0E8] p-4 space-y-3 shadow-[2px_2px_0px_0px_#1F1A17]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <PackageCheck className="h-4 w-4 text-blue-600" strokeWidth={2.5} />
+              <PackageCheck className="h-4 w-4 text-[#284B63]" strokeWidth={2.5} />
               <div>
-                <p className="text-xs font-black uppercase tracking-wide text-slate-900">
+                <p className="text-xs font-black uppercase tracking-wide text-[#1F1A17]">
                   {bookingType === 'EQUIPMENT'
                     ? 'Pilih Alat Khusus yang Dipinjam *'
                     : 'Include Peminjaman (Fasilitas & Inventaris)'}
                 </p>
-                <p className="text-[11px] font-bold text-slate-500">
+                <p className="text-[11px] font-bold text-[#857A73]">
                   {bookingType === 'EQUIPMENT'
                     ? 'Centang alat yang ingin dipinjam khusus (misal: Komputer, Smart TV, Proyektor) dan tentukan jumlahnya.'
                     : 'Centang fasilitas/inventaris lab yang ikut digunakan agar jelas saat verifikasi.'}
                 </p>
               </div>
             </div>
-            <span className="rounded-full bg-white border border-slate-300 px-2.5 py-0.5 text-[10px] font-black text-slate-700">
+            <span className="rounded-full bg-[#FCFBF8] border border-[#DDD5C7] px-2.5 py-0.5 text-[10px] font-black text-[#5C534E]">
               {includedItems.length} item dipilih
             </span>
           </div>
 
           {loadingFacilities ? (
-            <p className="text-xs font-bold text-slate-500 py-2">Memuat daftar inventaris lab...</p>
+            <p className="text-xs font-bold text-[#857A73] py-2">Memuat daftar inventaris lab...</p>
           ) : displayedFacilities.length > 0 ? (
             <div className="grid gap-2 sm:grid-cols-2">
               {displayedFacilities.map((f) => {
@@ -377,8 +391,8 @@ export function BookingForm({
                     key={f.id}
                     className={`rounded-xl border-2 p-3 transition-all ${
                       isSelected
-                        ? 'border-blue-600 bg-white shadow-[2px_2px_0px_0px_#2563eb]'
-                        : 'border-slate-200 bg-white/70 hover:border-slate-300'
+                        ? 'border-[#284B63] bg-[#FCFBF8] shadow-[2px_2px_0px_0px_#284B63]'
+                        : 'border-[#DDD5C7] bg-[#FCFBF8]/70 hover:border-[#857A73]'
                     }`}
                   >
                     <label className="flex items-start gap-2.5 cursor-pointer">
@@ -386,38 +400,38 @@ export function BookingForm({
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleFacilityItem(f)}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-400 text-blue-600 shrink-0"
+                        className="mt-0.5 h-4 w-4 rounded border-[#857A73] text-[#284B63] shrink-0"
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="text-xs font-black text-slate-900 leading-snug">
+                          <span className="text-xs font-black text-[#1F1A17] leading-snug">
                             {f.facilityName}
                           </span>
-                          <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                          <span className="shrink-0 rounded-full bg-[#EFEAE0] px-1.5 py-0.5 text-[10px] font-bold text-[#5C534E]">
                             {f.category}
                           </span>
                         </div>
                         {f.brandModel && (
-                          <p className="text-[11px] font-bold text-slate-700">{f.brandModel}</p>
+                          <p className="text-[11px] font-bold text-[#5C534E]">{f.brandModel}</p>
                         )}
                         {f.details && (
-                          <p className="text-[10px] font-medium text-slate-500 mt-0.5 line-clamp-2">{f.details}</p>
+                          <p className="text-[10px] font-medium text-[#857A73] mt-0.5 line-clamp-2">{f.details}</p>
                         )}
-                        <p className="text-[10px] font-bold text-slate-400 mt-1">
+                        <p className="text-[10px] font-bold text-[#857A73] mt-1">
                           Tersedia: {f.quantity ?? '—'} unit · Kondisi: {f.condition}
                         </p>
                       </div>
                     </label>
                     {isSelected && (
-                      <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 pl-6">
-                        <span className="text-[10px] font-black text-blue-700 uppercase">Jumlah Dipakai:</span>
+                      <div className="mt-2 pt-2 border-t border-[#DDD5C7] flex items-center justify-between gap-2 pl-6">
+                        <span className="text-[10px] font-black text-[#284B63] uppercase">Jumlah Dipakai:</span>
                         <input
                           type="number"
                           min={1}
                           max={f.quantity ?? 100}
                           value={selectedItem?.quantity ?? 1}
                           onChange={(e) => updateItemQuantity(f.id, f.facilityName, parseInt(e.target.value, 10) || 1)}
-                          className="w-20 rounded-md border border-slate-300 px-2 py-0.5 text-xs font-black text-slate-900 text-center"
+                          className="w-20 rounded-md border border-[#DDD5C7] px-2 py-0.5 text-xs font-black text-[#1F1A17] text-center"
                         />
                       </div>
                     )}
@@ -426,14 +440,14 @@ export function BookingForm({
               })}
             </div>
           ) : (
-            <p className="text-xs font-bold text-slate-500 bg-white rounded-lg border border-dashed border-slate-300 p-3 text-center">
+            <p className="text-xs font-bold text-[#857A73] bg-[#FCFBF8] rounded-lg border border-dashed border-[#DDD5C7] p-3 text-center">
               Belum ada data inventaris tercatat di lab ini. Anda dapat menuliskan item secara manual di bawah.
             </p>
           )}
 
           {/* Tambah Item Tambahan Manual */}
-          <div className="pt-2 border-t border-slate-200">
-            <p className="text-[10px] font-black uppercase tracking-wide text-slate-600 mb-1.5">
+          <div className="pt-2 border-t border-[#DDD5C7]">
+            <p className="text-[10px] font-black uppercase tracking-wide text-[#5C534E] mb-1.5">
               Tambah Item Khusus / Kebutuhan Lainnya (Opsional)
             </p>
             <div className="flex flex-wrap gap-2">
@@ -442,19 +456,19 @@ export function BookingForm({
                 value={customItemName}
                 onChange={(e) => setCustomItemName(e.target.value)}
                 placeholder="Misal: Komputer PC #5, Kabel HDMI, Terminal Listrik"
-                className="flex-1 min-w-[180px] rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 placeholder:text-slate-400"
+                className="flex-1 min-w-[180px] rounded-lg border border-[#DDD5C7] bg-[#FCFBF8] px-3 py-1.5 text-xs font-bold text-[#1F1A17] placeholder:text-[#857A73]"
               />
               <input
                 type="number"
                 min={1}
                 value={customItemQty}
                 onChange={(e) => setCustomItemQty(e.target.value)}
-                className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-bold text-slate-900 text-center"
+                className="w-16 rounded-lg border border-[#DDD5C7] bg-[#FCFBF8] px-2 py-1.5 text-xs font-bold text-[#1F1A17] text-center"
               />
               <button
                 type="button"
                 onClick={handleAddCustomItem}
-                className="inline-flex items-center gap-1 rounded-lg border-2 border-slate-900 bg-amber-300 px-3 py-1.5 text-xs font-black text-slate-950 hover:bg-amber-400 transition-colors"
+                className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1F1A17] bg-[#FBF0D9] px-3 py-1.5 text-xs font-black text-[#1F1A17] hover:bg-[#D99B26] transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" /> Tambah
               </button>
@@ -463,15 +477,15 @@ export function BookingForm({
 
           {/* Ringkasan Include Peminjaman */}
           {includedItems.length > 0 && (
-            <div className="rounded-lg bg-white border border-slate-200 p-2.5">
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+            <div className="rounded-lg bg-[#FCFBF8] border border-[#DDD5C7] p-2.5">
+              <p className="text-[10px] font-black uppercase tracking-wider text-[#857A73] mb-1.5">
                 Ringkasan Include Peminjaman:
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {includedItems.map((item, idx) => (
                   <span
                     key={`${item.facilityId ?? item.name}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold text-blue-900"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#E2EBF0] border border-[#284B63] px-2.5 py-0.5 text-[11px] font-bold text-[#284B63]"
                   >
                     <span>
                       {item.name}
@@ -480,7 +494,7 @@ export function BookingForm({
                     <button
                       type="button"
                       onClick={() => removeIncludedItem(idx)}
-                      className="text-blue-600 hover:text-rose-600"
+                      className="text-[#284B63] hover:text-[#9E221A]"
                       aria-label={`Hapus ${item.name}`}
                     >
                       <X className="h-3 w-3" />
@@ -491,7 +505,7 @@ export function BookingForm({
             </div>
           )}
 
-          {errors.includedItems && <p className="text-xs font-bold text-rose-600">{errors.includedItems}</p>}
+          {errors.includedItems && <p className="text-xs font-bold text-[#9E221A]">{errors.includedItems}</p>}
         </div>
       )}
 
@@ -500,47 +514,47 @@ export function BookingForm({
         <div>
           <label htmlFor="bf-date" className={LABEL_CLS}>
             <Calendar className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
-            Tanggal <span className="text-rose-500">*</span>
+            Tanggal <span className="text-[#C83228]">*</span>
           </label>
           <input id="bf-date" type="date" value={date} min={new Date().toISOString().split('T')[0]} onChange={(e) => setDate(e.target.value)} className={INPUT_CLS} />
-          {errors.date && <p className="text-xs font-bold text-rose-600 mt-1">{errors.date}</p>}
+          {errors.date && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.date}</p>}
         </div>
         <div>
           <label htmlFor="bf-start" className={LABEL_CLS}>
             <Clock className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
-            Jam Mulai <span className="text-rose-500">*</span>
+            Jam Mulai <span className="text-[#C83228]">*</span>
           </label>
           <input id="bf-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={INPUT_CLS} />
-          {errors.startTime && <p className="text-xs font-bold text-rose-600 mt-1">{errors.startTime}</p>}
+          {errors.startTime && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.startTime}</p>}
         </div>
         <div>
           <label htmlFor="bf-end" className={LABEL_CLS}>
             <Clock className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
-            Jam Selesai <span className="text-rose-500">*</span>
+            Jam Selesai <span className="text-[#C83228]">*</span>
           </label>
           <input id="bf-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={INPUT_CLS} />
-          {errors.endTime && <p className="text-xs font-bold text-rose-600 mt-1">{errors.endTime}</p>}
+          {errors.endTime && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.endTime}</p>}
         </div>
       </div>
 
       {/* Live slot info */}
       {labId && date && (
-        <div className={`flex items-start gap-3 rounded-xl border-2 border-slate-900 px-4 py-3 shadow-[2px_2px_0px_0px_#0f172a] ${bookedSlots.length > 0 ? 'bg-amber-50' : 'bg-emerald-50'}`}>
-          <Info className={`h-4 w-4 shrink-0 mt-0.5 ${bookedSlots.length > 0 ? 'text-amber-600' : 'text-emerald-600'}`} strokeWidth={2} />
+        <div className={`flex items-start gap-3 rounded-xl border-2 border-[#1F1A17] px-4 py-3 shadow-[2px_2px_0px_0px_#1F1A17] ${bookedSlots.length > 0 ? 'bg-[#FBF0D9]' : 'bg-[#E2EFE9]'}`}>
+          <Info className={`h-4 w-4 shrink-0 mt-0.5 ${bookedSlots.length > 0 ? 'text-[#855808]' : 'text-[#1F4E3D]'}`} strokeWidth={2} />
           <div>
-            <p className="text-[11px] font-black uppercase tracking-wide text-slate-700">Jadwal Terisi Hari Ini</p>
+            <p className="text-[11px] font-black uppercase tracking-wide text-[#5C534E]">Jadwal Terisi Hari Ini</p>
             {loadingSlots ? (
-              <p className="text-xs font-bold text-slate-500 mt-0.5">Memeriksa ketersediaan...</p>
+              <p className="text-xs font-bold text-[#857A73] mt-0.5">Memeriksa ketersediaan...</p>
             ) : bookedSlots.length > 0 ? (
               <ul className="mt-1 space-y-0.5">
                 {bookedSlots.map((s) => (
-                  <li key={s.id} className="text-xs font-bold text-slate-700">
+                  <li key={s.id} className="text-xs font-bold text-[#5C534E]">
                     <span className="font-black">{formatTime(s.startTime)}–{formatTime(s.endTime)}</span>: {s.purpose}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs font-bold text-emerald-700 mt-0.5 flex items-center gap-1">
+              <p className="text-xs font-bold text-[#1F4E3D] mt-0.5 flex items-center gap-1">
                 <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2.5} />Semua slot masih tersedia.
               </p>
             )}
@@ -552,9 +566,9 @@ export function BookingForm({
       <div>
         <div className="flex items-center justify-between mb-1.5">
           <label htmlFor="bf-purpose" className={LABEL_CLS + ' mb-0'}>
-            Tujuan / Keperluan Kegiatan <span className="text-rose-500">*</span>
+            Tujuan / Keperluan Kegiatan <span className="text-[#C83228]">*</span>
           </label>
-          <span className="text-[10px] font-bold text-slate-400">{purpose.length}/250</span>
+          <span className="text-[10px] font-bold text-[#857A73]">{purpose.length}/250</span>
         </div>
         <textarea
           id="bf-purpose"
@@ -569,15 +583,15 @@ export function BookingForm({
           }
           className={INPUT_CLS + ' resize-none'}
         />
-        <p className="text-[10px] font-bold text-slate-400 mt-1">Gunakan bahasa formal akademik, min. 15 karakter.</p>
-        {errors.purpose && <p className="text-xs font-bold text-rose-600 mt-1">{errors.purpose}</p>}
+        <p className="text-[10px] font-bold text-[#857A73] mt-1">Gunakan bahasa formal akademik, min. 15 karakter.</p>
+        {errors.purpose && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.purpose}</p>}
       </div>
 
       {/* Jumlah peserta */}
       <div>
         <label htmlFor="bf-participants" className={LABEL_CLS}>
           <Users className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
-          Perkiraan Jumlah Peserta <span className="text-slate-400 font-bold normal-case tracking-normal">(Opsional)</span>
+          Perkiraan Jumlah Peserta <span className="text-[#857A73] font-bold normal-case tracking-normal">(Opsional)</span>
         </label>
         <input
           id="bf-participants"
@@ -589,7 +603,7 @@ export function BookingForm({
           className={INPUT_CLS}
         />
         {errors.participantCount && (
-          <p className={`text-xs font-bold mt-1 ${errors.participantCount.startsWith('⚠️') ? 'text-amber-700' : 'text-rose-600'}`}>
+          <p className={`text-xs font-bold mt-1 ${errors.participantCount.startsWith('⚠️') ? 'text-[#855808]' : 'text-[#9E221A]'}`}>
             {errors.participantCount}
           </p>
         )}
@@ -598,7 +612,7 @@ export function BookingForm({
       {/* Catatan */}
       <div>
         <label htmlFor="bf-notes" className={LABEL_CLS}>
-          Catatan Tambahan <span className="text-slate-400 font-bold normal-case tracking-normal">(Opsional)</span>
+          Catatan Tambahan <span className="text-[#857A73] font-bold normal-case tracking-normal">(Opsional)</span>
         </label>
         <input
           id="bf-notes"
