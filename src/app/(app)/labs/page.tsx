@@ -3,13 +3,14 @@ import { db } from '@/db'
 import { laboratories, laboratoryFacilities, bookings } from '@/db/schema'
 import { eq, and, sql } from 'drizzle-orm'
 import { Search, MapPin, Users, CheckCircle2, Clock, ArrowRight } from 'lucide-react'
+import { getJakartaToday } from '@/lib/datetime'
 
 interface Props { searchParams: Promise<{ q?: string }> }
 
 export default async function LabsPage({ searchParams }: Props) {
   const { q } = await searchParams
   const query = q?.toLowerCase().trim() || ''
-  const todayStr = new Date().toLocaleDateString('sv-SE')
+  const todayStr = getJakartaToday()
 
   const labs = await db.select().from(laboratories).where(eq(laboratories.isActive, true)).orderBy(laboratories.name)
   const allFacilities = await db.select().from(laboratoryFacilities)

@@ -95,6 +95,7 @@ export default async function DashboardPage() {
   const firstName = currentUser.fullName.split(' ')[0]
 
   return (
+<<<<<<< Updated upstream
     <div className="space-y-5">
 
       {/* ── 1. Hero Banner — Deep Forest Green ── */}
@@ -102,6 +103,12 @@ export default async function DashboardPage() {
         className="rounded-2xl overflow-hidden border-2 border-[#1F1A17] p-5 sm:p-7"
         style={{ backgroundColor: '#1B4332', boxShadow: '4px 4px 0px 0px #1F1A17' }}
       >
+=======
+    <div className="w-full space-y-5 md:space-y-6">
+
+      {/* ── 1. Hero Banner ── */}
+      <div className="neo-card w-full p-4 sm:p-6 bg-white overflow-hidden">
+>>>>>>> Stashed changes
         <div className="flex flex-col gap-3">
           <div
             className="inline-flex self-start items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide border border-[#1F1A17]"
@@ -136,8 +143,13 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+<<<<<<< Updated upstream
       {/* ── 2. Stat Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:grid-cols-4">
+=======
+      {/* ── 2. Stat Cards: 1-col mobile → 2-col sm → 4-col xl ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+>>>>>>> Stashed changes
 
         {/* Card 1 — Total Pengajuan (Maroon accent) */}
         <div
@@ -238,11 +250,19 @@ export default async function DashboardPage() {
       </div>
 
       {/* ── 3. Table + Side Panel ── */}
+<<<<<<< Updated upstream
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
 
         {/* Tabel Pengajuan — Forest Green header */}
         <div className="neo-card lg:col-span-2 overflow-hidden flex flex-col">
           <div className="flex items-center justify-between px-4 py-3 border-b-2 border-[#1F1A17]" style={{ backgroundColor: '#1B4332' }}>
+=======
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+
+        {/* Tabel Pengajuan */}
+        <div className="neo-card xl:col-span-8 overflow-hidden flex flex-col h-full">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 bg-slate-50">
+>>>>>>> Stashed changes
             <div>
               <h2 className="text-xs font-black tracking-tight uppercase" style={{ color: '#F6F1E7' }}>
                 {isAdmin ? 'Pengajuan Masuk Terbaru' : 'Pengajuan Saya Terakhir'}
@@ -278,21 +298,31 @@ export default async function DashboardPage() {
           </div>
 
           {/* Desktop: table */}
-          <div className="hidden sm:block overflow-x-auto">
+          <div className="hidden sm:block flex-1 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <caption className="sr-only">Daftar pengajuan peminjaman terbaru</caption>
               <thead>
+<<<<<<< Updated upstream
                 <tr className="border-b-2 border-[#1F1A17] text-[11px] font-black uppercase tracking-wider" style={{ backgroundColor: '#1B4332', color: '#F6F1E7' }}>
                   <th className="px-4 py-3 whitespace-nowrap">Laboratorium</th>
                   <th className="px-4 py-3 whitespace-nowrap">Jadwal</th>
                   {isAdmin && <th className="px-4 py-3 whitespace-nowrap">Pemohon</th>}
                   <th className="px-4 py-3 whitespace-nowrap">Tujuan</th>
                   <th className="px-4 py-3 text-right whitespace-nowrap">Status</th>
+=======
+                <tr className="border-b border-slate-200 bg-amber-100 text-[11px] font-black text-slate-900 uppercase tracking-wider">
+                  <th className="px-3.5 py-3 whitespace-nowrap xl:px-4">Laboratorium</th>
+                  <th className="px-3.5 py-3 whitespace-nowrap xl:px-4">Jadwal</th>
+                  {isAdmin && <th className="px-3.5 py-3 whitespace-nowrap xl:px-4">Pemohon</th>}
+                  <th className="px-3.5 py-3 whitespace-nowrap xl:px-4">Tujuan</th>
+                  <th className="px-3.5 py-3 text-right whitespace-nowrap xl:px-4">Status</th>
+>>>>>>> Stashed changes
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#CFC5B2]">
                 {recentBookings.length > 0 ? (
                   recentBookings.map((b) => (
+<<<<<<< Updated upstream
                     <tr key={b.id} className="bg-[#F6F1E7] hover:bg-[#E8EFEA] transition-colors">
                       <td className="px-4 py-3">
                         <ViewTransitionLink href={`/bookings/${b.id}`} style={{ viewTransitionName: `booking-card-${b.id}` }}
@@ -306,6 +336,19 @@ export default async function DashboardPage() {
                       {isAdmin && <td className="px-4 py-3 whitespace-nowrap font-black text-[#1F1A17]">{b.userName ?? '—'}</td>}
                       <td className="px-4 py-3 text-[#574E48] max-w-[160px] truncate">{b.purpose}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap"><StatusBadge status={b.status} /></td>
+=======
+                    <tr key={b.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-3.5 py-3 max-w-[150px] xl:px-4 xl:max-w-[190px]">
+                        <ViewTransitionLink href={`/bookings/${b.id}`} style={{ viewTransitionName: `booking-card-${b.id}` }} className="block truncate font-bold text-slate-900 hover:text-blue-600">{b.labName ?? '—'}</ViewTransitionLink>
+                      </td>
+                      <td className="px-3.5 py-3 whitespace-nowrap xl:px-4">
+                        <span className="font-bold text-slate-900 block">{formatDate(b.bookingDate)}</span>
+                        <span className="text-[11px] font-bold text-slate-500">{formatTime(b.startTime)}–{formatTime(b.endTime)}</span>
+                      </td>
+                      {isAdmin && <td className="px-3.5 py-3 max-w-[130px] truncate font-black text-slate-900 xl:px-4 xl:max-w-[160px]">{b.userName ?? '—'}</td>}
+                      <td className="px-3.5 py-3 text-slate-600 max-w-[140px] truncate xl:px-4 xl:max-w-[220px]">{b.purpose}</td>
+                      <td className="px-3.5 py-3 text-right whitespace-nowrap xl:px-4"><StatusBadge status={b.status} /></td>
+>>>>>>> Stashed changes
                     </tr>
                   ))
                 ) : (
@@ -324,9 +367,15 @@ export default async function DashboardPage() {
           </div>
         </div>
 
+<<<<<<< Updated upstream
         {/* Side: Lab list — Forest Green header */}
         <div className="neo-card overflow-hidden flex flex-col">
           <div className="flex items-center justify-between px-4 py-3 border-b-2 border-[#1F1A17]" style={{ backgroundColor: '#1B4332' }}>
+=======
+        {/* Side: Lab list */}
+        <div className="neo-card xl:col-span-4 overflow-hidden flex flex-col h-full">
+          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 bg-slate-50">
+>>>>>>> Stashed changes
             <div>
               <h2 className="text-xs font-black tracking-tight uppercase" style={{ color: '#F6F1E7' }}>Lab Aktif</h2>
               <p className="text-[10px] font-bold mt-0.5" style={{ color: '#D8E8DF' }}>Ruangan siap operasional</p>
@@ -375,12 +424,19 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+<<<<<<< Updated upstream
       {/* ── 4. Upcoming + Quick Access ── */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
 
         {/* Jadwal Mendatang — Maroon header */}
         <section className="neo-card overflow-hidden lg:col-span-2">
           <div className="flex items-center justify-between px-4 py-3 border-b-2 border-[#1F1A17]" style={{ backgroundColor: '#5C1624' }}>
+=======
+      {/* ── 4. Upcoming schedule + quick access ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        <section className="neo-card overflow-hidden xl:col-span-8 flex flex-col h-full">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
+>>>>>>> Stashed changes
             <div>
               <h2 className="text-xs font-black tracking-tight uppercase" style={{ color: '#F6F1E7' }}>Jadwal Terdekat</h2>
               <p className="mt-0.5 text-[10px] font-bold" style={{ color: '#E5C5CB' }}>
@@ -433,11 +489,18 @@ export default async function DashboardPage() {
           )}
         </section>
 
+<<<<<<< Updated upstream
         {/* Akses Cepat — Maroon header */}
         <section className="neo-card overflow-hidden">
           <div className="border-b-2 border-[#1F1A17] px-4 py-3" style={{ backgroundColor: '#5C1624' }}>
             <h2 className="text-xs font-black tracking-tight uppercase" style={{ color: '#F6F1E7' }}>Akses Cepat</h2>
             <p className="mt-0.5 text-[10px] font-bold" style={{ color: '#E5C5CB' }}>Langkah berikutnya untuk Anda</p>
+=======
+        <section className="neo-card overflow-hidden xl:col-span-4 flex flex-col h-full">
+          <div className="border-b border-slate-200 bg-slate-50 px-4 py-3">
+            <h2 className="text-xs font-black tracking-tight text-slate-950 uppercase">Akses Cepat</h2>
+            <p className="mt-0.5 text-[10px] font-bold text-slate-500">Langkah berikutnya untuk Anda</p>
+>>>>>>> Stashed changes
           </div>
           <div className="grid grid-cols-2 gap-2 p-3" style={{ backgroundColor: '#F6F1E7' }}>
             <Link href="/schedule"

@@ -6,6 +6,7 @@ import { laboratories, laboratoryFacilities, bookings } from '@/db/schema'
 import { eq, and, gte, lte } from 'drizzle-orm'
 import { formatDate, formatTime } from '@/lib/utils'
 import { MapPin, Users, Package, CalendarDays, ChevronRight, Plus, Monitor } from 'lucide-react'
+import { getJakartaCurrentMonthRange, formatJakartaCurrentMonth } from '@/lib/datetime'
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -20,8 +21,7 @@ export default async function LabDetailPage({ params }: Props) {
   const facilities = await db.select().from(laboratoryFacilities).where(eq(laboratoryFacilities.laboratoryId, id))
 
   const today = new Date()
-  const firstDay = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0]
-  const lastDay  = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0]
+  const { firstDay, lastDay } = getJakartaCurrentMonthRange(today)
 
   const approvedBookings = await db
     .select({ id: bookings.id, bookingDate: bookings.bookingDate, startTime: bookings.startTime, endTime: bookings.endTime, purpose: bookings.purpose })
@@ -125,10 +125,17 @@ export default async function LabDetailPage({ params }: Props) {
 
           {/* Schedule this month */}
           <div className="neo-card overflow-hidden">
+<<<<<<< Updated upstream
             <div className="bg-[#EFEAE0] border-b border-[#DDD5C7] px-4 py-3 flex items-center gap-2">
               <CalendarDays className="h-4 w-4 text-[#5C534E]" strokeWidth={2} />
               <h2 className="text-xs font-black uppercase tracking-wider text-[#1F1A17]">
                 Jadwal Terisi — {today.toLocaleString('id-ID', { month: 'long', year: 'numeric' })}
+=======
+            <div className="bg-amber-100 border-b border-slate-200 px-4 py-3 flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-slate-700" strokeWidth={2} />
+              <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">
+                Jadwal Terisi — {formatJakartaCurrentMonth(today)}
+>>>>>>> Stashed changes
               </h2>
             </div>
             <div className="p-4">

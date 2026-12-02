@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { BlockLabModal } from './block-lab-modal'
 import { NeoSelect } from '@/components/ui/neo-select'
@@ -16,6 +16,7 @@ import {
   ListFilter,
 } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
+import { addCalendarDays, getJakartaToday } from '@/lib/datetime'
 
 interface LabItem {
   id: string
@@ -68,9 +69,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
 
   // Navigate Date
   function changeDate(days: number) {
-    const d = new Date(selectedDate)
-    d.setDate(d.getDate() + days)
-    const newDateStr = d.toLocaleDateString('sv-SE')
+    const newDateStr = addCalendarDays(selectedDate, days)
     router.push(`/schedule?date=${newDateStr}`)
   }
 
@@ -84,9 +83,38 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
     : labs.filter((l) => l.id === selectedLabId)
 
   // Filter bookings for selected lab
-  const currentBookings = selectedLabId === 'ALL'
-    ? bookings
-    : bookings.filter((b) => b.laboratoryId === selectedLabId)
+  const bookingsByLab = useMemo(() => {
+    const grouped = new Map<string, BookingSlot[]>()
+    for (const booking of bookings) {
+      const list = grouped.get(booking.laboratoryId) ?? []
+      list.push(booking)
+      grouped.set(booking.laboratoryId, list)
+    }
+    return grouped
+  }, [bookings])
+
+  const bookingsByLabHour = useMemo(() => {
+    const indexed = new Map<string, Map<number, BookingSlot[]>>()
+    for (const booking of bookings) {
+      const labHours = indexed.get(booking.laboratoryId) ?? new Map<number, BookingSlot[]>()
+      const startHour = Math.max(6, Number.parseInt(booking.startTime.slice(0, 2), 10))
+      const endHour = Math.min(22, Math.ceil(Number.parseInt(booking.endTime.slice(0, 2), 10) + Number.parseInt(booking.endTime.slice(3, 5), 10) / 60))
+      for (let hour = startHour; hour < endHour; hour += 1) {
+        const list = labHours.get(hour) ?? []
+        list.push(booking)
+        labHours.set(hour, list)
+      }
+      indexed.set(booking.laboratoryId, labHours)
+    }
+    return indexed
+  }, [bookings])
+
+  const currentBookings = useMemo(
+    () => selectedLabId === 'ALL'
+      ? bookings
+      : bookingsByLab.get(selectedLabId) ?? [],
+    [bookings, bookingsByLab, selectedLabId],
+  )
 
   function getSelection() {
     if (!dragSelection) return null
@@ -170,7 +198,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
             </button>
             <button
               onClick={() => {
-                const today = new Date().toLocaleDateString('sv-SE')
+                const today = getJakartaToday()
                 router.push(`/schedule?date=${today}`)
               }}
               className="px-2.5 py-1.5 text-[11px] font-black text-[#1F1A17] hover:bg-[#F4F0E8] transition-colors uppercase tracking-wider sm:px-3.5 sm:text-xs"
@@ -270,8 +298,6 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
           <div className="min-w-[720px] divide-y divide-[#DDD5C7]" onPointerUp={finishSelection} onPointerCancel={() => setDragSelection(null)}>
             {HOURS.map((hour) => {
               const hourStr = hour.toString().padStart(2, '0')
-              const hourTime = `${hourStr}:00:00`
-              const nextHourTime = `${(hour + 1).toString().padStart(2, '0')}:00:00`
 
               return (
                 <div key={hour} className="flex min-h-[52px] md:min-h-[64px]">
@@ -285,10 +311,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
                   {/* Lab columns for this hour */}
                   {displayedLabs.map((lab, labIdx) => {
                     // Cek apakah ada booking yang aktif pada jam ini
-                    const matchedBookings = currentBookings.filter((b) => {
-                      if (b.laboratoryId !== lab.id) return false
-                      return b.startTime < nextHourTime && b.endTime > hourTime
-                    })
+                    const matchedBookings = bookingsByLabHour.get(lab.id)?.get(hour) ?? []
 
                     const selection = getSelection()
                     const isPreview = Boolean(dragSelection?.labId === lab.id && selection && hour >= selection.first && hour <= selection.last)

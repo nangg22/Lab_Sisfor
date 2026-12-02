@@ -3,6 +3,9 @@ import { auth } from '@/auth'
 import { db } from '@/db'
 import { bookings, laboratories, users, bookingStatusHistory } from '@/db/schema'
 import { eq, and } from 'drizzle-orm'
+import { validateBookingTiming } from '@/lib/booking-rules'
+import { getJakartaToday } from '@/lib/datetime'
+import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
 
 // POST /api/admin/labs/block — Blokir jadwal lab oleh Admin
 export async function POST(request: Request) {
@@ -19,21 +22,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Hanya Admin yang dapat memblokir jadwal lab.' }, { status: 403 })
   }
 
+  const rate = rateLimitRequest(request, 'admin-lab-block', RATE_LIMITS.labBlock, session.user.id)
+  if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak pemblokiran jadwal. Silakan coba lagi nanti.')
+
   try {
     const body = await request.json()
     const { laboratoryId, bookingDate, startTime, endTime, reason } = body
 
-    if (!laboratoryId || !bookingDate || !startTime || !endTime || !reason) {
+    const trimmedReason = typeof reason === 'string' ? reason.trim() : ''
+    if (!laboratoryId || !bookingDate || !startTime || !endTime || !trimmedReason) {
       return NextResponse.json({ error: 'Semua kolom wajib diisi.' }, { status: 400 })
+    }
+
+    if (bookingDate < getJakartaToday()) {
+      return NextResponse.json({ error: 'Tanggal pemblokiran tidak boleh di masa lalu.' }, { status: 400 })
     }
 
     if (endTime <= startTime) {
       return NextResponse.json({ error: 'Waktu selesai harus setelah waktu mulai.' }, { status: 400 })
     }
 
+    const timingError = validateBookingTiming(bookingDate, startTime, endTime)
+    if (timingError) return NextResponse.json({ error: timingError }, { status: 400 })
+
     // Pastikan lab ada
     const [lab] = await db
-      .select({ id: laboratories.id, name: laboratories.name })
+      .select({ id: laboratories.id, name: laboratories.name, isActive: laboratories.isActive })
       .from(laboratories)
       .where(eq(laboratories.id, laboratoryId))
       .limit(1)
@@ -41,6 +55,7 @@ export async function POST(request: Request) {
     if (!lab) {
       return NextResponse.json({ error: 'Laboratorium tidak ditemukan.' }, { status: 404 })
     }
+    if (!lab.isActive) return NextResponse.json({ error: 'Laboratorium sedang tidak aktif.' }, { status: 409 })
 
     // Cek apakah ada jadwal APPROVED pada slot ini
     const existingApproved = await db
@@ -74,7 +89,7 @@ export async function POST(request: Request) {
         bookingDate,
         startTime,
         endTime,
-        purpose: `[DIBLOKIR / MAINTENANCE] ${reason.trim()}`,
+        purpose: `[DIBLOKIR / MAINTENANCE] ${trimmedReason}`,
         status: 'BLOCKED',
         notes: 'Diblokir oleh Administrator sistem',
       })
@@ -85,7 +100,7 @@ export async function POST(request: Request) {
       oldStatus: null,
       newStatus: 'BLOCKED',
       changedByUserId: session.user.id,
-      reason: `Pemblokiran lab: ${reason}`,
+      reason: `Pemblokiran lab: ${trimmedReason}`,
     })
 
     return NextResponse.json({ success: true, id: blockBooking.id }, { status: 201 })

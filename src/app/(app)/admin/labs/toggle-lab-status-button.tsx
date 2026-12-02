@@ -13,6 +13,7 @@ export function ToggleLabStatusButton({ labId, initialActive }: Props) {
   const router = useRouter()
   const [active, setActive] = useState(initialActive)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   async function handleToggle() {
     const confirmMsg = active
@@ -35,17 +36,16 @@ export function ToggleLabStatusButton({ labId, initialActive }: Props) {
         setActive(nextState)
         router.refresh()
       } else {
-        alert('Gagal mengubah status laboratorium.')
+        setError('Gagal mengubah status laboratorium.')
       }
     } catch {
-      alert('Terjadi kesalahan jaringan.')
+      setError('Terjadi kesalahan jaringan.')
     } finally {
       setLoading(false)
     }
   }
 
-  return (
-    <button
+  return <div className="relative"><button
       type="button"
       onClick={handleToggle}
       disabled={loading}
@@ -64,6 +64,5 @@ export function ToggleLabStatusButton({ labId, initialActive }: Props) {
         <Power className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.2} />
       )}
       <span>{active ? 'Nonaktifkan' : 'Aktifkan'}</span>
-    </button>
-  )
+    </button>{error && <p role="alert" className="absolute right-0 top-full z-10 mt-2 w-56 rounded-lg border border-rose-300 bg-rose-50 p-2 text-[11px] font-bold text-rose-800">{error}</p>}</div>
 }

@@ -2,12 +2,14 @@ import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { bookings, laboratories, users, bookingApprovalActions, bookingStatusHistory, laboratoryAssignments } from '@/db/schema'
-import { eq, and, asc } from 'drizzle-orm'
+import { bookings, laboratories, users, bookingApprovalActions, bookingFacilityUnits, bookingStatusHistory, facilityUnits, laboratoryAssignments, laboratoryFacilities } from '@/db/schema'
+import { eq, and, asc, inArray } from 'drizzle-orm'
 import { StatusBadge } from '@/components/ui/badge'
 import { formatDate, formatTime, formatDateTime } from '@/lib/utils'
 import { ApprovalActions } from './approval-actions'
+import { ReturnUnitsPanel } from './return-units-panel'
 import { hasPermission } from '@/lib/permissions'
+import { findEquipmentStockConflicts } from '@/lib/booking-conflicts'
 import { AlertTriangle, CheckCircle2, XCircle, Clock, ChevronRight } from 'lucide-react'
 
 interface Props { params: Promise<{ id: string }> }
@@ -32,11 +34,24 @@ export default async function AdminBookingDetailPage({ params }: Props) {
     if (!assignment) redirect('/admin/bookings')
   }
 
-  const conflictingBookings = await db.select({ id: bookings.id, startTime: bookings.startTime, endTime: bookings.endTime, purpose: bookings.purpose, userName: users.fullName }).from(bookings).leftJoin(users, eq(bookings.userId, users.id)).where(and(eq(bookings.laboratoryId, b.laboratoryId), eq(bookings.bookingDate, b.bookingDate), eq(bookings.status, 'APPROVED')))
-  const hasConflict = conflictingBookings.some((c) => b.startTime < c.endTime && b.endTime > c.startTime && c.id !== id)
+  const conflictingBookings = await db.select({ id: bookings.id, startTime: bookings.startTime, endTime: bookings.endTime, purpose: bookings.purpose, userName: users.fullName, status: bookings.status, bookingType: bookings.bookingType, includedItems: bookings.includedItems }).from(bookings).leftJoin(users, eq(bookings.userId, users.id)).where(and(eq(bookings.laboratoryId, b.laboratoryId), eq(bookings.bookingDate, b.bookingDate), inArray(bookings.status, ['APPROVED', 'BLOCKED'])))
+  const overlappingBookings = conflictingBookings.filter((c) => b.startTime < c.endTime && b.endTime > c.startTime && c.id !== id)
+  const facilities = await db.select({ id: laboratoryFacilities.id, facilityName: laboratoryFacilities.facilityName, quantity: laboratoryFacilities.quantity, isBorrowable: laboratoryFacilities.isBorrowable }).from(laboratoryFacilities).where(eq(laboratoryFacilities.laboratoryId, b.laboratoryId))
+  const unitOptions = await db.select({ id: facilityUnits.id, facilityId: facilityUnits.facilityId, unitCode: facilityUnits.unitCode, serialNumber: facilityUnits.serialNumber, status: facilityUnits.status, facilityName: laboratoryFacilities.facilityName }).from(facilityUnits).innerJoin(laboratoryFacilities, eq(facilityUnits.facilityId, laboratoryFacilities.id)).where(eq(laboratoryFacilities.laboratoryId, b.laboratoryId)).orderBy(laboratoryFacilities.facilityName, facilityUnits.unitCode)
+  const availabilityFacilities = facilities.map((facility) => {
+    const units = unitOptions.filter((unit) => unit.facilityId === facility.id)
+    return units.length > 0 ? { ...facility, quantity: units.filter((unit) => unit.status !== 'maintenance' && unit.status !== 'retired').length } : facility
+  })
+  const stockConflicts = b.bookingType === 'EQUIPMENT'
+    ? findEquipmentStockConflicts({ requestedItems: Array.isArray(b.includedItems) ? b.includedItems : [], facilities: availabilityFacilities, existingBookings: conflictingBookings, startTime: b.startTime, endTime: b.endTime, excludeBookingId: id })
+    : []
+  const hasConflict = b.bookingType === 'EQUIPMENT'
+    ? overlappingBookings.some((c) => c.status === 'BLOCKED') || stockConflicts.length > 0
+    : overlappingBookings.some((c) => c.status === 'BLOCKED' || c.bookingType === 'ROOM')
 
   const approvals = await db.select({ id: bookingApprovalActions.id, decision: bookingApprovalActions.decision, reason: bookingApprovalActions.reason, decidedAt: bookingApprovalActions.decidedAt, approverName: users.fullName }).from(bookingApprovalActions).leftJoin(users, eq(bookingApprovalActions.approverUserId, users.id)).where(eq(bookingApprovalActions.bookingId, id)).orderBy(asc(bookingApprovalActions.decidedAt))
   const history = await db.select({ id: bookingStatusHistory.id, oldStatus: bookingStatusHistory.oldStatus, newStatus: bookingStatusHistory.newStatus, reason: bookingStatusHistory.reason, changedAt: bookingStatusHistory.changedAt, changerName: users.fullName }).from(bookingStatusHistory).leftJoin(users, eq(bookingStatusHistory.changedByUserId, users.id)).where(eq(bookingStatusHistory.bookingId, id)).orderBy(asc(bookingStatusHistory.changedAt))
+  const allocatedUnits = await db.select({ id: bookingFacilityUnits.id, unitCode: facilityUnits.unitCode, serialNumber: facilityUnits.serialNumber, facilityName: laboratoryFacilities.facilityName, conditionBefore: bookingFacilityUnits.conditionBefore, conditionAfter: bookingFacilityUnits.conditionAfter, returnedAt: bookingFacilityUnits.returnedAt }).from(bookingFacilityUnits).innerJoin(facilityUnits, eq(bookingFacilityUnits.facilityUnitId, facilityUnits.id)).innerJoin(laboratoryFacilities, eq(facilityUnits.facilityId, laboratoryFacilities.id)).where(eq(bookingFacilityUnits.bookingId, id)).orderBy(facilityUnits.unitCode)
 
   const isEquipmentLoan = b.bookingType === 'EQUIPMENT'
   const includedItems = Array.isArray(b.includedItems) ? b.includedItems : []
@@ -78,14 +93,19 @@ export default async function AdminBookingDetailPage({ params }: Props) {
         </div>
       </div>
 
+      {allocatedUnits.length > 0 && <div className="neo-card overflow-hidden"><div className="bg-amber-100 border-b border-slate-200 px-4 py-3"><h2 className="text-xs font-black uppercase tracking-wider text-slate-900">Alokasi Unit Fisik</h2></div><div className="divide-y divide-slate-100">{allocatedUnits.map((unit) => <div key={unit.id} className="flex items-center justify-between gap-3 px-4 py-3"><div><p className="text-xs font-black text-slate-900">{unit.unitCode} <span className="text-slate-500">· {unit.facilityName}</span></p>{unit.serialNumber && <p className="text-[11px] font-bold text-slate-500">Serial: {unit.serialNumber}</p>}</div><span className={`rounded-full border px-2 py-0.5 text-[10px] font-black ${unit.returnedAt ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-blue-300 bg-blue-50 text-blue-800'}`}>{unit.returnedAt ? 'Dikembalikan' : 'Sedang dialokasikan'}</span></div>)}</div></div>}
+
       {/* Conflict */}
       {hasConflict && (
         <div className="neo-card-red p-4 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" strokeWidth={2.5} />
           <div>
-            <p className="text-xs font-black uppercase tracking-wide">Konflik Jadwal Terdeteksi</p>
-            <p className="text-xs font-bold mt-1 opacity-90">Ada peminjaman lain yang sudah disetujui pada waktu bertabrakan.</p>
-            {conflictingBookings.filter((c) => b.startTime < c.endTime && b.endTime > c.startTime && c.id !== id).map((c) => (
+            <p className="text-xs font-black uppercase tracking-wide">{b.bookingType === 'EQUIPMENT' && stockConflicts.length > 0 ? 'Konflik Stok Alat Terdeteksi' : 'Konflik Jadwal Terdeteksi'}</p>
+            <p className="text-xs font-bold mt-1 opacity-90">{b.bookingType === 'EQUIPMENT' && stockConflicts.length > 0 ? 'Jumlah unit yang diminta bertabrakan dengan stok yang sudah dipesan pada jam ini.' : 'Ada peminjaman lain yang sudah disetujui atau blokir lab pada waktu bertabrakan.'}</p>
+            {stockConflicts.map((c) => (
+              <p key={c.facilityId} className="text-[11px] font-bold mt-1 opacity-80">{c.name}: diminta {c.requested}, tersedia {c.available} unit</p>
+            ))}
+            {overlappingBookings.filter((c) => b.startTime < c.endTime && b.endTime > c.startTime && c.id !== id && (b.bookingType === 'ROOM' || c.status === 'BLOCKED')).map((c) => (
               <p key={c.id} className="text-[11px] font-bold mt-1 opacity-80">{formatTime(c.startTime)}–{formatTime(c.endTime)} · {c.purpose} · oleh {c.userName}</p>
             ))}
           </div>
@@ -143,7 +163,8 @@ export default async function AdminBookingDetailPage({ params }: Props) {
       </div>
 
       {/* Approval actions */}
-      {b.status === 'PENDING' && hasPermission(currentUser.role, 'booking:approve') && <ApprovalActions bookingId={b.id} hasConflict={hasConflict} />}
+      {b.status === 'PENDING' && hasPermission(currentUser.role, 'booking:approve') && <ApprovalActions bookingId={b.id} hasConflict={hasConflict} conflictMessage={b.bookingType === 'EQUIPMENT' && stockConflicts.length > 0 ? 'Stok alat tidak mencukupi pada waktu tersebut.' : undefined} unitOptions={unitOptions.filter((unit) => unit.status !== 'maintenance' && unit.status !== 'retired')} />}
+      {['APPROVED', 'IN_USE'].includes(b.status) && allocatedUnits.some((unit) => !unit.returnedAt) && hasPermission(currentUser.role, 'booking:approve') && <ReturnUnitsPanel bookingId={b.id} allocations={allocatedUnits.filter((unit) => !unit.returnedAt)} />}
 
       {/* Decision history */}
       {approvals.length > 0 && (

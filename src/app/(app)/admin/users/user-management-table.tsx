@@ -40,6 +40,7 @@ const ROLE_LABELS: Record<string, string> = {
   admin:       'Admin',
 }
 
+<<<<<<< Updated upstream
 /* ── Kebab menu portal position ───────────────────────────────────────────── */
 interface MenuPos {
   top?: number
@@ -51,6 +52,8 @@ interface MenuPos {
 const MENU_HEIGHT = 196  // estimated px; used for flip detection
 const MENU_WIDTH  = 200
 
+=======
+>>>>>>> Stashed changes
 export function UserManagementTable({ users: initialUsers, currentUserId }: Props) {
   const [userList, setUserList]       = useState(initialUsers)
   const [, startTransition]           = useTransition()
@@ -413,11 +416,18 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
       <div className="flex gap-3 text-xs font-bold" style={{ color: '#857A73' }}>
         <span>Total: <strong style={{ color: '#1F1A17' }}>{userList.length}</strong></span>
         <span>·</span>
+<<<<<<< Updated upstream
         <span>Aktif: <strong style={{ color: '#1B4332' }}>{userList.filter(u => u.isActive).length}</strong></span>
+=======
+        <span>Menunggu: <strong className="text-amber-700">{userList.filter(u => u.verificationStatus === 'PENDING').length}</strong></span>
+        <span>·</span>
+        <span>Aktif: <strong className="text-emerald-700">{userList.filter(u => u.isActive).length}</strong></span>
+>>>>>>> Stashed changes
         <span>·</span>
         <span>Nonaktif: <strong style={{ color: '#C43127' }}>{userList.filter(u => !u.isActive).length}</strong></span>
       </div>
 
+<<<<<<< Updated upstream
       {/* ── Mobile card list (< md) ── */}
       <div className="block md:hidden space-y-3">
         {filtered.length === 0 ? (
@@ -446,6 +456,73 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                     {isSelf && (
                       <span className="ml-1.5 text-[9px] border border-[#1F1A17] px-1.5 py-0.5 rounded-full font-black align-middle" style={{ backgroundColor: '#5C1624', color: '#F6F1E7' }}>
                         Anda
+=======
+      {/* Table */}
+      <div className="neo-card overflow-hidden">
+        <div className="overflow-x-auto w-full">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="bg-amber-100 border-b-2 border-slate-900 text-[11px] font-black text-slate-900 uppercase tracking-wider">
+              <th className="px-4 py-3">Nama Pengguna</th>
+              <th className="px-4 py-3 hidden md:table-cell">NIM / NIP</th>
+              <th className="px-4 py-3">Role</th>
+              <th className="px-4 py-3 text-center">Status</th>
+              <th className="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-10 text-center text-sm font-bold text-slate-400">
+                  {search || roleFilter !== 'all' ? 'Tidak ada pengguna yang sesuai filter.' : 'Belum ada pengguna terdaftar.'}
+                </td>
+              </tr>
+            ) : (
+              filtered.map((user) => {
+                const isSelf = user.id === currentUserId
+                const isMenuOpen = activeMenuId === user.id
+
+                return (
+                  <tr key={user.id} className={`hover:bg-slate-50 transition-colors ${!user.isActive ? 'opacity-60' : ''}`}>
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-300 border-2 border-slate-900 shadow-[1.5px_1.5px_0px_0px_#0f172a] text-slate-950 text-xs font-black">
+                          {user.fullName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-black text-slate-900 truncate max-w-[180px]">
+                            {user.fullName}
+                            {isSelf && <span className="ml-1.5 text-[9px] bg-blue-600 text-white border border-slate-900 px-1.5 py-0.5 rounded-full font-black">Anda</span>}
+                          </p>
+                          <p className="text-[10px] font-bold text-slate-500 truncate max-w-[180px]">{user.email}</p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-3.5 font-bold text-slate-600 hidden md:table-cell">{user.institutionalId ?? '—'}</td>
+
+                    <td className="px-4 py-3.5">
+                      {isSelf ? (
+                        <span className="neo-badge bg-amber-300 text-slate-950 text-[10px] uppercase">{ROLE_LABELS[user.role] ?? user.role}</span>
+                      ) : (
+                        <select
+                          value={user.role}
+                          disabled={loadingId === user.id}
+                          onChange={(e) => handleRoleSelect(user, e.target.value)}
+                          className="rounded-md border-2 border-slate-900 bg-white px-2 py-1 text-[11px] font-black shadow-[1.5px_1.5px_0px_0px_#0f172a] focus:outline-none cursor-pointer"
+                        >
+                          <option value="mahasiswa">Mahasiswa</option>
+                          <option value="dosen">Dosen</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      )}
+                    </td>
+
+                    <td className="px-4 py-3.5 text-center">
+                      <span className={`neo-badge text-[10px] ${user.isActive ? 'bg-emerald-400 text-slate-950' : 'bg-slate-200 text-slate-700'}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${user.isActive ? 'bg-slate-950' : 'bg-slate-500'}`} />
+                        {user.verificationStatus === 'PENDING' ? 'Menunggu Admin' : user.isActive ? 'Aktif' : 'Nonaktif'}
+>>>>>>> Stashed changes
                       </span>
                     )}
                   </p>
@@ -625,6 +702,7 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                         >
                           <MoreVertical className="h-4 w-4" />
                         </button>
+<<<<<<< Updated upstream
                       </td>
                     </tr>
                   )
@@ -632,6 +710,46 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
               )}
             </tbody>
           </table>
+=======
+
+                        {isMenuOpen && (
+                          <div className="absolute right-0 z-40 mt-1 w-48 origin-top-right neo-card overflow-hidden shadow-[4px_4px_0px_0px_#0f172a]">
+                            <button type="button" onClick={() => handleActionClick('edit', user)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 transition-colors">
+                              <UserCog className="h-3.5 w-3.5 text-slate-500" />Edit Profil
+                            </button>
+                            <button type="button" onClick={() => handleActionClick('reset', user)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-amber-50 transition-colors">
+                              <KeyRound className="h-3.5 w-3.5 text-slate-500" />Reset Password
+                            </button>
+                            <div className="border-t-2 border-slate-100" />
+                            {user.verificationStatus === 'PENDING' ? (
+                              <>
+                                <button type="button" onClick={() => handleActionClick('verify', user)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-xs font-black text-emerald-700 hover:bg-emerald-50 transition-colors">
+                                  <UserCheck className="h-3.5 w-3.5" />Setujui & Aktifkan
+                                </button>
+                                <button type="button" onClick={() => handleActionClick('reject', user)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-xs font-black text-rose-700 hover:bg-rose-50 transition-colors">
+                                  <UserX className="h-3.5 w-3.5" />Tolak Pendaftaran
+                                </button>
+                              </>
+                            ) : user.isActive ? (
+                              <button type="button" disabled={isSelf} onClick={() => handleActionClick('toggle', user)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-xs font-black text-rose-700 hover:bg-rose-50 transition-colors disabled:opacity-40">
+                                <UserX className="h-3.5 w-3.5" />Nonaktifkan Akun
+                              </button>
+                            ) : (
+                              <button type="button" disabled={isSelf} onClick={() => handleActionClick('toggle', user)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-xs font-black text-emerald-700 hover:bg-emerald-50 transition-colors disabled:opacity-40">
+                                <UserCheck className="h-3.5 w-3.5" />Aktifkan Akun
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })
+            )}
+          </tbody>
+        </table>
+>>>>>>> Stashed changes
         </div>
       </div>
 

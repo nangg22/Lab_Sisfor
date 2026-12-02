@@ -3,13 +3,21 @@
 import '../auth.css'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { FlaskConical, Mail, ArrowLeft, CheckCircle2, AlertCircle, Send } from 'lucide-react'
+import { FlaskConical, Mail, ArrowLeft, CheckCircle2, Send } from 'lucide-react'
+import { AuthBanner, AuthToast, type AuthFeedbackVariant } from '@/components/auth/auth-feedback'
+
+interface FeedbackState {
+  variant: AuthFeedbackVariant
+  title?: string
+  message: string
+}
 
 export default function ForgotPasswordPage() {
   const [email, setEmail]       = useState('')
   const [loading, setLoading]   = useState(false)
   const [success, setSuccess]   = useState(false)
-  const [error, setError]       = useState<string | null>(null)
+  const [banner, setBanner]     = useState<FeedbackState | null>(null)
+  const [toast, setToast]       = useState<FeedbackState | null>(null)
   const [devUrl, setDevUrl]     = useState<string | null>(null)
   const [mounted, setMounted]   = useState(false)
 
@@ -20,30 +28,61 @@ export default function ForgotPasswordPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setError(null)
-    setLoading(true)
+    setBanner(null)
 
-    const res  = await fetch('/api/auth/request-password-reset', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.trim() }),
-    })
-    const data = await res.json()
-
-    if (!res.ok) {
-      setError(data.error ?? 'Terjadi kesalahan.')
-      setLoading(false)
+    if (!email.trim()) {
+      setBanner({ variant: 'error', message: 'Masukkan alamat email akun Anda.' })
       return
     }
 
-    setSuccess(true)
-    // Development only: tampilkan link langsung
-    if (data.resetUrl) setDevUrl(data.resetUrl)
-    setLoading(false)
+    setLoading(true)
+
+    try {
+      const res = await fetch('/api/auth/request-password-reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
+
+      if (res.status === 429) {
+        const msg = data.error ?? 'Terlalu banyak permintaan reset. Silakan tunggu beberapa saat.'
+        setBanner({ variant: 'warning', title: 'Batas Permintaan Tercapai', message: msg })
+        setLoading(false)
+        return
+      }
+
+      if (!res.ok) {
+        setBanner({ variant: 'error', message: data.error ?? 'Terjadi kesalahan.' })
+        setLoading(false)
+        return
+      }
+
+      setSuccess(true)
+      setToast({
+        variant: 'success',
+        title: 'Permintaan Terkirim',
+        message: 'Jika email terdaftar, instruksi reset kata sandi telah disiapkan.',
+      })
+      // Development only: tampilkan link langsung
+      if (data.resetUrl) setDevUrl(data.resetUrl)
+    } catch {
+      setBanner({ variant: 'error', message: 'Tidak dapat menghubungi server. Coba lagi nanti.' })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
     <div className="auth-page">
+      {toast && (
+        <AuthToast
+          variant={toast.variant}
+          title={toast.title}
+          message={toast.message}
+          onClose={() => setToast(null)}
+        />
+      )}
       <div className="auth-bg-blob auth-bg-blob-1" aria-hidden="true" />
       <div className="auth-bg-blob auth-bg-blob-2" aria-hidden="true" />
       <div className="auth-bg-grid"              aria-hidden="true" />
@@ -103,11 +142,13 @@ export default function ForgotPasswordPage() {
                   Masukkan email akun kamu. Kami akan menyiapkan link reset kata sandi.
                 </p>
 
-                {error && (
-                  <div className="auth-error" role="alert">
-                    <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} />
-                    <span>{error}</span>
-                  </div>
+                {banner && (
+                  <AuthBanner
+                    variant={banner.variant}
+                    title={banner.title}
+                    message={banner.message}
+                    onDismiss={() => setBanner(null)}
+                  />
                 )}
 
                 <form onSubmit={handleSubmit} className="auth-form" noValidate>
@@ -121,8 +162,12 @@ export default function ForgotPasswordPage() {
                         id="email"
                         type="email"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="nama@email.com"
+                        disabled={loading}
+                        onChange={(e) => {
+                          setEmail(e.target.value)
+                          if (banner) setBanner(null)
+                        }}
+                        placeholder="nama@student.uisi.ac.id atau nama@uisi.ac.id"
                         required
                         autoComplete="email"
                         className="auth-input"

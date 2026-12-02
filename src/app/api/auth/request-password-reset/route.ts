@@ -4,11 +4,15 @@ import { users, passwordResetTokens } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import crypto from 'crypto'
 import { sendPasswordResetEmail, isEmailConfigured } from '@/lib/email'
+import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
 
 // Token berlaku 1 jam
 const TOKEN_TTL_MS = 60 * 60 * 1000
 
 export async function POST(request: Request) {
+  const rate = rateLimitRequest(request, 'password-reset-request', RATE_LIMITS.passwordResetRequest)
+  if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak permintaan reset kata sandi. Silakan coba lagi nanti.')
+
   try {
     const { email } = await request.json()
 

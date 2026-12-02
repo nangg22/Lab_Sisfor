@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import { db } from '@/db'
 import { bookings, users } from '@/db/schema'
 import { eq } from 'drizzle-orm'
+import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -22,6 +23,9 @@ export async function DELETE(request: Request, { params }: Params) {
   if (currentUser?.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
+
+  const rate = rateLimitRequest(request, 'admin-lab-block', RATE_LIMITS.labBlock, session.user.id)
+  if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak perubahan pemblokiran jadwal. Silakan coba lagi nanti.')
 
   const { id } = await params
 

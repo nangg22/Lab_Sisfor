@@ -4,6 +4,7 @@ import { db } from '@/db'
 import { laboratories, bookings, users } from '@/db/schema'
 import { eq, and, inArray } from 'drizzle-orm'
 import { ScheduleMatrixView } from './schedule-matrix-view'
+import { getJakartaToday } from '@/lib/datetime'
 
 interface Props {
   searchParams: Promise<{ date?: string }>
@@ -23,7 +24,7 @@ export default async function SchedulePage({ searchParams }: Props) {
 
   const { date } = await searchParams
   // Default ke hari ini jika tidak dipilih
-  const todayStr = new Date().toLocaleDateString('sv-SE')
+  const todayStr = getJakartaToday()
   const selectedDate = date || todayStr
 
   // Ambil semua lab aktif

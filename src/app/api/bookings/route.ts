@@ -1,13 +1,19 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { auditLogs, bookings, bookingStatusHistory, laboratories, notifications, users } from '@/db/schema'
+import { auditLogs, bookings, bookingStatusHistory, facilityUnits, laboratories, laboratoryFacilities, notifications, users } from '@/db/schema'
 import { eq, and, inArray } from 'drizzle-orm'
 import { validateBookingTiming } from '@/lib/booking-rules'
+import { getJakartaToday } from '@/lib/datetime'
+import { findEquipmentStockConflicts, formatEquipmentConflict } from '@/lib/booking-conflicts'
+import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
 
 export async function POST(request: Request) {
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  const rate = rateLimitRequest(request, 'booking-create', RATE_LIMITS.bookingCreate, session.user.id)
+  if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak pengajuan booking dalam waktu singkat. Silakan coba lagi nanti.')
 
   // Verifikasi ulang isActive ke DB (JWT mungkin sudah stale)
     const [currentUser] = await db
@@ -59,7 +65,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Data tidak lengkap.' }, { status: 400 })
     }
 
-    const todayStr = new Date().toISOString().split('T')[0]
+    const todayStr = getJakartaToday()
     if (bookingDate < todayStr) {
       return NextResponse.json({ error: 'Tanggal peminjaman tidak boleh di masa lalu.' }, { status: 400 })
     }
@@ -111,6 +117,7 @@ export async function POST(request: Request) {
         endTime: bookings.endTime,
         status: bookings.status,
         bookingType: bookings.bookingType,
+        includedItems: bookings.includedItems,
       })
       .from(bookings)
       .where(
@@ -125,9 +132,9 @@ export async function POST(request: Request) {
       const overlaps = startTime < s.endTime && endTime > s.startTime
       if (!overlaps) return false
       if (s.status === 'BLOCKED') return true
-      // Peminjaman ruangan bentrok dengan peminjaman ruangan lain.
-      // Peminjaman khusus alat (EQUIPMENT) tetap diperbolehkan selama lab tidak diblokir (akan direview admin).
-      return bookingType === 'ROOM' && s.bookingType !== 'EQUIPMENT'
+      // ROOM is exclusive against every active booking; EQUIPMENT may overlap
+      // another EQUIPMENT booking and is checked by facility stock instead.
+      return bookingType === 'ROOM' || s.bookingType === 'ROOM'
     })
 
     if (conflict) {
@@ -139,6 +146,33 @@ export async function POST(request: Request) {
         },
         { status: 409 }
       )
+    }
+
+    if (bookingType === 'EQUIPMENT') {
+      const facilities = await db
+        .select({ id: laboratoryFacilities.id, facilityName: laboratoryFacilities.facilityName, quantity: laboratoryFacilities.quantity, isBorrowable: laboratoryFacilities.isBorrowable })
+        .from(laboratoryFacilities)
+        .where(eq(laboratoryFacilities.laboratoryId, laboratoryId))
+      const units = await db
+        .select({ facilityId: facilityUnits.facilityId, status: facilityUnits.status })
+        .from(facilityUnits)
+        .innerJoin(laboratoryFacilities, eq(facilityUnits.facilityId, laboratoryFacilities.id))
+        .where(eq(laboratoryFacilities.laboratoryId, laboratoryId))
+      const physicalCountByFacility = new Map<string, number>()
+      for (const unit of units) {
+        if (unit.status === 'maintenance' || unit.status === 'retired') continue
+        physicalCountByFacility.set(unit.facilityId, (physicalCountByFacility.get(unit.facilityId) ?? 0) + 1)
+      }
+      const effectiveFacilities = facilities.map((facility) => physicalCountByFacility.has(facility.id)
+        ? { ...facility, quantity: physicalCountByFacility.get(facility.id) ?? 0 }
+        : facility)
+      const stockConflicts = findEquipmentStockConflicts({ requestedItems: includedItems, facilities: effectiveFacilities, existingBookings: existingSlots, startTime, endTime })
+      if (stockConflicts.length > 0) {
+        return NextResponse.json(
+          { error: 'Stok alat tidak mencukupi pada waktu tersebut.', details: formatEquipmentConflict(stockConflicts), conflictType: 'EQUIPMENT_STOCK', conflicts: stockConflicts },
+          { status: 409 }
+        )
+      }
     }
 
     const [booking] = await db

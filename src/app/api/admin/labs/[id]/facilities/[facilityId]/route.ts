@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { users, laboratoryFacilities } from '@/db/schema'
-import { eq, and } from 'drizzle-orm'
+import { facilityUnits, users, laboratoryFacilities } from '@/db/schema'
+import { eq, and, count } from 'drizzle-orm'
 
 async function requireAdmin() {
   const session = await auth()
@@ -29,6 +29,11 @@ export async function PATCH(
   const parsedQty = quantity !== null && quantity !== undefined && quantity !== '' ? parseInt(String(quantity), 10) : null
   if (parsedQty !== null && (isNaN(parsedQty) || parsedQty < 1)) {
     return NextResponse.json({ error: 'Jumlah unit harus minimal 1.' }, { status: 400 })
+  }
+
+  const [unitCount] = await db.select({ value: count() }).from(facilityUnits).where(eq(facilityUnits.facilityId, facilityId))
+  if ((unitCount?.value ?? 0) > 0 && parsedQty !== null && parsedQty !== unitCount.value) {
+    return NextResponse.json({ error: `Jumlah agregat dikunci ke ${unitCount.value} unit fisik. Tambah unit dari panel Unit Fisik.` }, { status: 409 })
   }
 
   const [updated] = await db

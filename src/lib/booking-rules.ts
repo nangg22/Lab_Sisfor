@@ -1,5 +1,7 @@
+import { APP_TIMEZONE, getJakartaNowParts, parseJakartaLocalDateTime } from '@/lib/datetime'
+
 export const BOOKING_RULES = {
-  timezone: 'Asia/Jakarta',
+  timezone: APP_TIMEZONE,
   operatingStart: '07:00',
   operatingEnd: '21:00',
   minimumLeadMinutes: 120,
@@ -8,16 +10,6 @@ export const BOOKING_RULES = {
 function toMinutes(value: string) {
   const [hours, minutes] = value.split(':').map(Number)
   return hours * 60 + minutes
-}
-
-function jakartaNowParts() {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: BOOKING_RULES.timezone,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false,
-  }).formatToParts(new Date())
-  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value)
-  return { year: get('year'), month: get('month'), day: get('day'), hour: get('hour'), minute: get('minute') }
 }
 
 export function validateBookingTiming(bookingDate: string, startTime: string, endTime: string) {
@@ -30,13 +22,17 @@ export function validateBookingTiming(bookingDate: string, startTime: string, en
     return `Jam operasional lab adalah ${BOOKING_RULES.operatingStart}–${BOOKING_RULES.operatingEnd} WIB.`
   }
 
-  const now = jakartaNowParts()
-  const [year, month, day] = bookingDate.split('-').map(Number)
-  const requested = Date.UTC(year, month - 1, day, Math.floor(startMinutes / 60), startMinutes % 60)
-  const current = Date.UTC(now.year, now.month - 1, now.day, now.hour, now.minute)
+  const now = getJakartaNowParts()
+  const requested = parseJakartaLocalDateTime(bookingDate, startTime)
+  const current = parseJakartaLocalDateTime(
+    `${now.year.toString().padStart(4, '0')}-${now.month.toString().padStart(2, '0')}-${now.day.toString().padStart(2, '0')}`,
+    `${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}`,
+  )
+
+  if (!Number.isFinite(requested)) return 'Tanggal atau waktu peminjaman tidak valid.'
 
   if (requested - current < BOOKING_RULES.minimumLeadMinutes * 60 * 1000) {
-    return 'Pengajuan harus dilakukan minimal 2 jam sebelum waktu mulai.'
+    return 'Pengajuan minimal 2 jam sebelum waktu mulai. Pilih jam mulai yang lebih siang atau tanggal lain.'
   }
 
   return null

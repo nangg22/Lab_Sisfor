@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { users, auditLogs } from '@/db/schema'
+import { users, auditLogs, notifications } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 
 interface Params {
@@ -72,14 +72,29 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: 'User tidak ditemukan' }, { status: 404 })
   }
 
+  const effectiveVerificationStatus = verificationStatus ?? (isActive === true ? 'ACTIVE' : undefined)
+
   await db.insert(auditLogs).values({
     actorUserId: session.user.id,
-    action: verificationStatus === 'ACTIVE' ? 'USER_VERIFIED' : verificationStatus === 'REJECTED' ? 'USER_VERIFICATION_REJECTED' : fullName !== undefined ? 'USER_PROFILE_UPDATED' : role !== undefined ? 'USER_ROLE_CHANGED' : 'USER_STATUS_CHANGED',
+    action: effectiveVerificationStatus === 'ACTIVE' ? 'USER_APPROVED' : effectiveVerificationStatus === 'REJECTED' ? 'USER_REJECTED' : fullName !== undefined ? 'USER_PROFILE_UPDATED' : role !== undefined ? 'USER_ROLE_CHANGED' : 'USER_STATUS_CHANGED',
     targetType: 'USER',
     targetId: id,
     reason: reason?.trim() || null,
     metadata: { fullName, role, isActive, verificationStatus },
   })
+
+  if (effectiveVerificationStatus === 'ACTIVE' || effectiveVerificationStatus === 'REJECTED') {
+    await db.insert(notifications).values({
+      userId: id,
+      title: effectiveVerificationStatus === 'ACTIVE' ? 'Akun Disetujui' : 'Pendaftaran Ditolak',
+      message: effectiveVerificationStatus === 'ACTIVE'
+        ? 'Akun Anda telah disetujui admin. Silakan login untuk mulai menggunakan SIP-Lab.'
+        : `Pendaftaran akun Anda ditolak oleh admin.${reason?.trim() ? ` Alasan: ${reason.trim()}` : ''}`,
+      type: effectiveVerificationStatus === 'ACTIVE' ? 'ACCOUNT_APPROVED' : 'ACCOUNT_REJECTED',
+      link: effectiveVerificationStatus === 'ACTIVE' ? '/auth/login' : '/auth/register',
+      isRead: false,
+    })
+  }
 
   return NextResponse.json(updated)
 }

@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { bookings, laboratories, users, bookingApprovalActions, bookingStatusHistory } from '@/db/schema'
+import { bookings, laboratories, users, bookingApprovalActions, bookingFacilityUnits, bookingStatusHistory, facilityUnits, laboratoryFacilities } from '@/db/schema'
 import { eq, asc } from 'drizzle-orm'
 import { StatusBadge } from '@/components/ui/badge'
 import { formatDate, formatTime, formatDateTime } from '@/lib/utils'
@@ -30,6 +30,7 @@ export default async function BookingDetailPage({ params }: Props) {
 
   const approvals = await db.select({ id: bookingApprovalActions.id, decision: bookingApprovalActions.decision, reason: bookingApprovalActions.reason, decidedAt: bookingApprovalActions.decidedAt, approverName: users.fullName }).from(bookingApprovalActions).leftJoin(users, eq(bookingApprovalActions.approverUserId, users.id)).where(eq(bookingApprovalActions.bookingId, id)).orderBy(asc(bookingApprovalActions.decidedAt))
   const history = await db.select({ id: bookingStatusHistory.id, oldStatus: bookingStatusHistory.oldStatus, newStatus: bookingStatusHistory.newStatus, reason: bookingStatusHistory.reason, changedAt: bookingStatusHistory.changedAt, changerName: users.fullName }).from(bookingStatusHistory).leftJoin(users, eq(bookingStatusHistory.changedByUserId, users.id)).where(eq(bookingStatusHistory.bookingId, id)).orderBy(asc(bookingStatusHistory.changedAt))
+  const allocations = await db.select({ id: bookingFacilityUnits.id, unitCode: facilityUnits.unitCode, serialNumber: facilityUnits.serialNumber, facilityName: laboratoryFacilities.facilityName, returnedAt: bookingFacilityUnits.returnedAt, conditionBefore: bookingFacilityUnits.conditionBefore, conditionAfter: bookingFacilityUnits.conditionAfter }).from(bookingFacilityUnits).innerJoin(facilityUnits, eq(bookingFacilityUnits.facilityUnitId, facilityUnits.id)).innerJoin(laboratoryFacilities, eq(facilityUnits.facilityId, laboratoryFacilities.id)).where(eq(bookingFacilityUnits.bookingId, id)).orderBy(facilityUnits.unitCode)
 
   const isAdmin = currentUser?.role === 'admin'
   const canCancel = b.status === 'PENDING' && b.userId === session.user.id
@@ -70,6 +71,8 @@ export default async function BookingDetailPage({ params }: Props) {
           <StatusBadge status={b.status} className="text-xs px-3 py-1.5 self-start shrink-0" />
         </div>
       </div>
+
+      {allocations.length > 0 && <div className="neo-card overflow-hidden"><div className="bg-amber-100 border-b border-slate-200 px-4 py-3"><h2 className="text-xs font-black uppercase tracking-wider text-slate-900">Unit Fisik Dialokasikan</h2></div><div className="divide-y divide-slate-100">{allocations.map((unit) => <div key={unit.id} className="flex items-center justify-between gap-3 px-4 py-3"><div><p className="text-xs font-black text-slate-900">{unit.unitCode} <span className="text-slate-500">· {unit.facilityName}</span></p>{unit.serialNumber && <p className="text-[11px] font-bold text-slate-500">Serial: {unit.serialNumber}</p>}</div><span className={`rounded-full border px-2 py-0.5 text-[10px] font-black ${unit.returnedAt ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-blue-300 bg-blue-50 text-blue-800'}`}>{unit.returnedAt ? `Dikembalikan${unit.conditionAfter ? ` · ${unit.conditionAfter.replace('_', ' ')}` : ''}` : 'Dialokasikan'}</span></div>)}</div></div>}
 
       {/* Detail rows */}
       <div className="neo-card overflow-hidden">

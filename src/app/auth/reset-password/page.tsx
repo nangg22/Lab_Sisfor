@@ -5,6 +5,13 @@ import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { FlaskConical, Lock, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { AuthBanner, AuthToast, type AuthFeedbackVariant } from '@/components/auth/auth-feedback'
+
+interface FeedbackState {
+  variant: AuthFeedbackVariant
+  title?: string
+  message: string
+}
 
 function ResetPasswordForm() {
   const router       = useRouter()
@@ -17,37 +24,61 @@ function ResetPasswordForm() {
   const [showConfirm, setShowConfirm]       = useState(false)
   const [loading, setLoading]               = useState(false)
   const [success, setSuccess]               = useState(false)
-  const [error, setError]                   = useState<string | null>(null)
+  const [banner, setBanner]                 = useState<FeedbackState | null>(null)
+  const [toast, setToast]                   = useState<FeedbackState | null>(null)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setError(null)
+    setBanner(null)
 
     if (newPassword.length < 8) {
-      setError('Kata sandi baru minimal 8 karakter.')
+      setBanner({ variant: 'error', message: 'Kata sandi baru minimal 8 karakter.' })
       return
     }
     if (newPassword !== confirmPassword) {
-      setError('Konfirmasi kata sandi tidak cocok.')
+      setBanner({ variant: 'error', message: 'Konfirmasi kata sandi tidak cocok.' })
       return
     }
 
     setLoading(true)
-    const res  = await fetch('/api/auth/reset-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, newPassword }),
-    })
-    const data = await res.json()
+    try {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, newPassword }),
+      })
+      const data = await res.json().catch(() => ({}))
 
-    if (!res.ok) {
-      setError(data.error ?? 'Gagal mereset kata sandi.')
+      if (res.status === 429) {
+        setBanner({
+          variant: 'warning',
+          title: 'Terlalu Banyak Percobaan',
+          message: data.error ?? 'Silakan tunggu beberapa saat sebelum mencoba lagi.',
+        })
+        setLoading(false)
+        return
+      }
+
+      if (!res.ok) {
+        setBanner({ variant: 'error', message: data.error ?? 'Gagal mereset kata sandi.' })
+        setLoading(false)
+        return
+      }
+
+      setSuccess(true)
+      setToast({
+        variant: 'success',
+        title: 'Kata Sandi Diperbarui!',
+        message: 'Mengarahkan ke halaman login…',
+      })
+      window.setTimeout(() => {
+        router.push('/auth/login?reset=1')
+        router.refresh()
+      }, 1500)
+    } catch {
+      setBanner({ variant: 'error', message: 'Tidak dapat menghubungi server. Coba lagi nanti.' })
       setLoading(false)
-      return
     }
-
-    setSuccess(true)
-    setTimeout(() => router.push('/auth/login'), 2500)
   }
 
   if (!token) {
@@ -79,13 +110,23 @@ function ResetPasswordForm() {
 
   return (
     <>
+      {toast && (
+        <AuthToast
+          variant={toast.variant}
+          title={toast.title}
+          message={toast.message}
+          onClose={() => setToast(null)}
+        />
+      )}
       <h2 className="auth-card-heading">Buat Kata Sandi Baru</h2>
 
-      {error && (
-        <div className="auth-error" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} />
-          <span>{error}</span>
-        </div>
+      {banner && (
+        <AuthBanner
+          variant={banner.variant}
+          title={banner.title}
+          message={banner.message}
+          onDismiss={() => setBanner(null)}
+        />
       )}
 
       <form onSubmit={handleSubmit} className="auth-form" noValidate>
@@ -100,13 +141,17 @@ function ResetPasswordForm() {
               id="new-pw"
               type={showNew ? 'text' : 'password'}
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
+              disabled={loading}
+              onChange={(e) => {
+                setNewPassword(e.target.value)
+                if (banner) setBanner(null)
+              }}
               placeholder="Minimal 8 karakter"
               required
               autoComplete="new-password"
               className="auth-input auth-input--password"
             />
-            <button type="button" onClick={() => setShowNew((v) => !v)} className="auth-eye-btn" aria-label={showNew ? 'Sembunyikan' : 'Tampilkan'}>
+            <button type="button" disabled={loading} onClick={() => setShowNew((v) => !v)} className="auth-eye-btn" aria-label={showNew ? 'Sembunyikan' : 'Tampilkan'}>
               {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
@@ -124,13 +169,17 @@ function ResetPasswordForm() {
               id="confirm-pw"
               type={showConfirm ? 'text' : 'password'}
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              disabled={loading}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value)
+                if (banner) setBanner(null)
+              }}
               placeholder="Ulangi kata sandi baru"
               required
               autoComplete="new-password"
               className="auth-input auth-input--password"
             />
-            <button type="button" onClick={() => setShowConfirm((v) => !v)} className="auth-eye-btn" aria-label={showConfirm ? 'Sembunyikan' : 'Tampilkan'}>
+            <button type="button" disabled={loading} onClick={() => setShowConfirm((v) => !v)} className="auth-eye-btn" aria-label={showConfirm ? 'Sembunyikan' : 'Tampilkan'}>
               {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>

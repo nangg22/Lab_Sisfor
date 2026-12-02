@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -13,6 +14,7 @@ import {
   ClipboardList,
   Users,
   LogOut,
+  LoaderCircle,
   Building2,
   ShieldCheck,
   PanelLeftClose,
@@ -37,7 +39,18 @@ interface SidebarProps {
 
 export function Sidebar({ userName, userRole, pendingCount, isOpen, onToggle }: SidebarProps) {
   const pathname = usePathname()
+<<<<<<< Updated upstream
   const isStaff  = ['admin', 'aslab', 'kaprodi', 'pembina_lab'].includes(userRole)
+=======
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  async function handleLogout() {
+    if (loggingOut) return
+    setLoggingOut(true)
+    await signOut({ callbackUrl: '/auth/login?logged_out=1' })
+  }
+  const isStaff = ['admin', 'aslab', 'kaprodi', 'pembina_lab'].includes(userRole)
+>>>>>>> Stashed changes
   const canAudit = hasPermission(userRole, 'audit:read')
 
   const staffNav = [
@@ -135,6 +148,7 @@ export function Sidebar({ userName, userRole, pendingCount, isOpen, onToggle }: 
   const PAD         = isOpen ? '1rem' : '0.75rem'
 
   return (
+<<<<<<< Updated upstream
     <aside
       aria-label="Navigasi utama"
       className="fixed inset-y-0 left-0 z-30 hidden md:flex flex-col overflow-hidden border-r-2 border-[#1F1A17] shadow-[4px_0_20px_rgba(31,26,23,0.18)]"
@@ -384,6 +398,192 @@ export function Sidebar({ userName, userRole, pendingCount, isOpen, onToggle }: 
           >
             {initials}
           </Link>
+=======
+    <>
+    <aside
+      aria-label="Navigasi utama"
+      className={`group/sidebar sticky top-0 z-30 hidden h-screen shrink-0 flex-col overflow-hidden border-r border-slate-200 bg-white shadow-[2px_0_12px_rgba(15,23,42,0.04)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:flex ${
+        isOpen ? 'w-64' : 'w-[76px]'
+      }`}
+    >
+      {/* Brand Header */}
+      <div
+        className={`relative flex shrink-0 border-b border-slate-200 bg-amber-300 transition-[padding,gap] duration-300 ${
+          isOpen
+            ? 'h-20 items-center justify-between gap-2.5 px-4'
+            : 'flex-col items-center justify-center gap-2.5 px-2 py-3.5'
+        }`}
+      >
+        <div className={`flex items-center min-w-0 ${isOpen ? 'gap-3' : 'justify-center'}`}>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white font-black text-sm shadow-[0_4px_10px_rgba(15,23,42,0.18)] ring-2 ring-white/60">
+            SL
+          </div>
+          {isOpen && (
+            <div className="min-w-0">
+              <span className="block text-sm font-black tracking-tight text-slate-950 leading-none truncate">
+                SIP-Lab Sisfor
+              </span>
+              <span className="block text-[11px] font-bold text-slate-800 mt-1 truncate">
+                UISI · Sistem Informasi
+              </span>
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={isOpen ? 'Tutup sidebar' : 'Buka sidebar'}
+          title={isOpen ? 'Tutup sidebar' : 'Buka sidebar'}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900/10 text-slate-900 transition-colors hover:bg-slate-900 hover:text-white focus-visible:outline-slate-900"
+        >
+          {isOpen ? (
+            <PanelLeftClose aria-hidden="true" className="h-4 w-4" />
+          ) : (
+            <PanelLeftOpen aria-hidden="true" className="h-4 w-4" />
+          )}
+        </button>
+      </div>
+
+      {/* Main Nav Items */}
+      <div className={`flex-1 overflow-y-auto py-5 transition-[padding] duration-300 ${isOpen ? 'px-3.5' : 'px-2'}`}>
+        {isOpen && (
+          <div className="px-3 pb-2.5 text-[10px] font-black uppercase tracking-wider text-slate-400">
+            {isStaff ? 'Menu Staf / Admin' : 'Menu Layanan Mahasiswa'}
+          </div>
+        )}
+        <nav className="space-y-1.5">
+          {navigation.map((item) => {
+            const isActive =
+              pathname === item.href ||
+              (item.href !== '/dashboard' && pathname.startsWith(item.href))
+            const Icon = item.icon
+            const hasBadge = item.badge !== undefined && item.badge > 0
+
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={!isOpen ? item.name : undefined}
+                title={!isOpen ? item.name : undefined}
+                className={`group relative flex items-center text-xs font-bold transition-all duration-200 ${
+                  isOpen
+                    ? 'justify-between rounded-xl px-3 py-2.5'
+                    : 'mx-auto h-11 w-11 justify-center rounded-xl'
+                } ${
+                  isActive
+                    ? 'bg-slate-900 text-white shadow-[0_5px_12px_rgba(15,23,42,0.16)]'
+                    : isOpen
+                      ? 'text-slate-600 hover:translate-x-0.5 hover:bg-amber-50 hover:text-slate-950'
+                      : 'text-slate-600 hover:bg-amber-50 hover:text-slate-950'
+                }`}
+              >
+                {isActive && isOpen && <span className="sidebar-active-pill" aria-hidden="true" />}
+
+                {isOpen ? (
+                  <>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Icon
+                        className={`h-4 w-4 shrink-0 transition-colors ${
+                          isActive ? 'text-amber-300' : 'text-slate-400 group-hover:text-amber-600'
+                        }`}
+                        strokeWidth={2.2}
+                      />
+                      <span className="truncate whitespace-nowrap">{item.name}</span>
+                    </div>
+                    {hasBadge && (
+                      <span
+                        className={`ml-auto inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-black border border-slate-200 ${
+                          isActive
+                            ? 'bg-amber-300 text-slate-950'
+                            : 'bg-rose-500 text-white'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Icon
+                      className={`h-5 w-5 shrink-0 transition-colors ${
+                        isActive ? 'text-amber-300' : 'text-slate-500 group-hover:text-amber-600'
+                      }`}
+                      strokeWidth={2.2}
+                    />
+                    {hasBadge && (
+                      <span
+                        className={`absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-black leading-none border-2 border-white shadow-sm ${
+                          isActive
+                            ? 'bg-amber-300 text-slate-950'
+                            : 'bg-rose-500 text-white'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </>
+                )}
+              </Link>
+            )
+          })}
+        </nav>
+      </div>
+
+      {/* User Profile Section at Bottom */}
+      <div className={`shrink-0 border-t border-slate-200 bg-slate-50/80 transition-[padding] duration-300 ${isOpen ? 'p-3.5' : 'px-2 py-3'}`}>
+        {isOpen ? (
+          <div className="flex items-center justify-between gap-2 p-1">
+            <Link href="/profile" className="flex items-center gap-2.5 min-w-0 flex-1 rounded-lg hover:bg-slate-100/80 p-1 -m-1 transition-colors">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-amber-300 text-xs font-black">
+                {initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-black text-slate-900 truncate">{userName}</p>
+                <p className="text-[10px] font-bold text-slate-500 truncate capitalize">{userRole}</p>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              title={loggingOut ? 'Mengeluarkan…' : 'Keluar'}
+              aria-label="Keluar dari akun"
+              className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors border border-transparent hover:border-slate-200 disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+            >
+              {loggingOut ? (
+                <LoaderCircle className="h-4 w-4 animate-spin text-rose-600" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-2">
+            <Link
+              href="/profile"
+              title={`${userName} (${userRole})`}
+              aria-label={`Profil ${userName}`}
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-amber-300 text-xs font-black shadow-sm transition-transform hover:scale-105"
+            >
+              {initials}
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              title={loggingOut ? 'Mengeluarkan…' : 'Keluar dari akun'}
+              aria-label="Keluar dari akun"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {loggingOut ? (
+                <LoaderCircle className="h-4 w-4 animate-spin text-rose-600" aria-hidden="true" />
+              ) : (
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+>>>>>>> Stashed changes
         )}
       </div>
     </aside>

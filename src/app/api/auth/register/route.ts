@@ -4,11 +4,13 @@ import { eq, or } from 'drizzle-orm'
 import bcrypt from 'bcryptjs'
 
 import { db } from '@/db'
-import { emailVerificationTokens, users } from '@/db/schema'
-import { createEmailVerificationToken } from '@/lib/email-verification'
-import { isEmailConfigured, sendVerificationEmail } from '@/lib/email'
+import { notifications, users } from '@/db/schema'
+import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
 
 export async function POST(request: Request) {
+  const rate = rateLimitRequest(request, 'register', RATE_LIMITS.register)
+  if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak percobaan pendaftaran. Silakan coba lagi nanti.')
+
   try {
     const body = await request.json()
 
@@ -74,14 +76,6 @@ export async function POST(request: Request) {
       )
     }
 
-    // Pastikan layanan email tersedia sebelum membuat akun.
-    if (!isEmailConfigured()) {
-      return NextResponse.json(
-        { error: 'Layanan email belum dikonfigurasi. Silakan hubungi administrator.' },
-        { status: 503 },
-      )
-    }
-
     // Periksa email dan NIM/NIP yang sudah terdaftar.
     const existing = await db
       .select({
@@ -101,7 +95,7 @@ export async function POST(request: Request) {
     if (existing.length > 0) {
       if (existing[0].email === normalizedEmail) {
         return NextResponse.json(
-          { error: 'Email sudah terdaftar. Jika belum diverifikasi, gunakan fitur kirim ulang email.' },
+        { error: 'Email sudah terdaftar. Jika akun masih menunggu persetujuan, hubungi administrator.' },
           { status: 409 },
         )
       }
@@ -113,77 +107,41 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = await bcrypt.hash(password, 12)
-    const { rawToken, tokenHash, expiresAt } =
-      createEmailVerificationToken()
-
-    // Buat akun dan token dalam satu transaksi.
-    const [newUser] = await db.transaction(async (tx) => {
-      const [createdUser] = await tx
-        .insert(users)
-        .values({
-          fullName,
-          institutionalId,
-          email: normalizedEmail,
-          passwordHash,
-          role,
-          verificationStatus: 'PENDING',
-          isActive: false,
-        })
-        .returning({
-          id: users.id,
-        })
-
-      await tx.insert(emailVerificationTokens).values({
-        userId: createdUser.id,
-        tokenHash,
-        expiresAt,
-      })
-
-      return [createdUser]
-    })
-
-    const verificationUrl =
-      `${new URL(request.url).origin}/auth/verify-email?token=${rawToken}`
-
-    // Kirim email verifikasi.
-    try {
-      await sendVerificationEmail(
-        normalizedEmail,
+    const [createdUser] = await db
+      .insert(users)
+      .values({
         fullName,
-        verificationUrl,
-      )
-    } catch (mailError) {
-      console.error('Send verification email failed:', mailError)
+        institutionalId,
+        email: normalizedEmail,
+        passwordHash,
+        role,
+        verificationStatus: 'PENDING',
+        isActive: false,
+      })
+      .returning({ id: users.id })
 
-      // Bersihkan token yang gagal dikirim.
-      // Akun tetap PENDING dan dapat meminta token baru.
-      try {
-        await db
-          .delete(emailVerificationTokens)
-          .where(eq(emailVerificationTokens.tokenHash, tokenHash))
-      } catch (cleanupError) {
-        console.error('Failed to clean up verification token:', cleanupError)
-      }
+    const admins = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.role, 'admin'))
 
-      return NextResponse.json(
-        {
-          success: false,
-          accountCreated: true,
-          verificationRequired: true,
-          error: 'Akun berhasil dibuat, tetapi email verifikasi gagal dikirim. Silakan buka halaman login dan gunakan fitur Kirim Ulang Verifikasi.',
-        },
-        { status: 502 },
-      )
+    for (const admin of admins) {
+      await db.insert(notifications).values({
+        userId: admin.id,
+        title: 'Akun Baru Menunggu Persetujuan',
+        message: `${fullName} mendaftar sebagai ${role === 'mahasiswa' ? 'mahasiswa' : 'dosen'} dan menunggu persetujuan admin.`,
+        type: 'NEW_USER',
+        link: '/admin/users',
+        isRead: false,
+      })
     }
 
     return NextResponse.json(
       {
         success: true,
-        verificationRequired: true,
-        emailSent: true,
-        ...(process.env.NODE_ENV !== 'production'
-          ? { verificationUrl }
-          : {}),
+        approvalRequired: true,
+        accountCreated: true,
+        userId: createdUser.id,
       },
       { status: 201 },
     )

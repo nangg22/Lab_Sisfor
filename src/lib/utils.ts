@@ -36,6 +36,8 @@ export function getStatusLabel(status: string): string {
     REJECTED: 'Ditolak',
     CANCELLED: 'Dibatalkan',
     BLOCKED: 'Diblokir / Maintenance',
+    IN_USE: 'Sedang Digunakan',
+    COMPLETED: 'Selesai',
   }
   return labels[status] ?? status
 }

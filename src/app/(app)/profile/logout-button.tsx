@@ -10,7 +10,7 @@ export function LogoutButton() {
   async function handleLogout() {
     if (!window.confirm('Anda akan keluar dari akun ini. Lanjutkan?')) return
     setLoading(true)
-    await signOut({ callbackUrl: '/auth/login' })
+    await signOut({ callbackUrl: '/auth/login?logged_out=1' })
   }
 
   return (

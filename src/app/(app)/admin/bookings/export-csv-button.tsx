@@ -1,6 +1,8 @@
 'use client'
 
 import { FileDown } from 'lucide-react'
+import { useState } from 'react'
+import { getJakartaToday } from '@/lib/datetime'
 
 interface ExportBooking {
   id: string
@@ -21,9 +23,10 @@ interface Props {
 }
 
 export function ExportCsvButton({ bookings, currentFilter }: Props) {
+  const [message, setMessage] = useState<string | null>(null)
   function handleExport() {
     if (bookings.length === 0) {
-      alert('Tidak ada data peminjaman untuk diekspor.')
+      setMessage('Tidak ada data peminjaman untuk diekspor.')
       return
     }
 
@@ -41,7 +44,7 @@ export function ExportCsvButton({ bookings, currentFilter }: Props) {
     const url  = URL.createObjectURL(blob)
     const a    = document.createElement('a')
     const tag  = currentFilter && currentFilter !== 'ALL' ? `-${currentFilter.toLowerCase()}` : ''
-    const date = new Date().toISOString().split('T')[0]
+    const date = getJakartaToday()
 
     a.href = url
     a.download = `rekap-peminjaman-lab${tag}-${date}.csv`
@@ -51,14 +54,5 @@ export function ExportCsvButton({ bookings, currentFilter }: Props) {
     URL.revokeObjectURL(url)
   }
 
-  return (
-    <button
-      type="button"
-      onClick={handleExport}
-      className="neo-btn neo-btn-white px-3.5 py-2 text-xs font-black"
-    >
-      <FileDown className="h-4 w-4" strokeWidth={2} />
-      Ekspor CSV
-    </button>
-  )
+  return <div className="relative"><button type="button" onClick={handleExport} className="neo-btn neo-btn-white px-3.5 py-2 text-xs font-black"><FileDown className="h-4 w-4" strokeWidth={2} />Ekspor CSV</button>{message && <p role="status" className="absolute right-0 top-full z-10 mt-2 w-56 rounded-lg border border-amber-300 bg-amber-50 p-2 text-[11px] font-bold text-amber-900">{message}</p>}</div>
 }

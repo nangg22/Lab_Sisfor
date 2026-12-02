@@ -1,11 +1,16 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatTime } from '@/lib/utils'
+<<<<<<< Updated upstream
 import { NeoSelect } from '@/components/ui/neo-select'
+=======
+import { getJakartaToday } from '@/lib/datetime'
+>>>>>>> Stashed changes
 import {
   AlertCircle,
+  AlertTriangle,
   Clock,
   Calendar,
   Users,
@@ -28,6 +33,8 @@ interface LabFacility {
   brandModel: string | null
   details: string | null
   quantity: number | null
+  availableQuantity?: number
+  reservedQuantity?: number
   condition: string
   isBorrowable: boolean
 }
@@ -47,7 +54,7 @@ interface Props {
   userId: string
 }
 
-const BOOKING_RULES = { operatingStart: '06:00', operatingEnd: '21:00' }
+const BOOKING_RULES = { operatingStart: '07:00', operatingEnd: '21:00' }
 
 const INFORMAL_WORDS = [
   'gabut', 'nongkrong', 'main game', 'mabar', 'tidur', 'santai', 'pacaran', 'rebahan',
@@ -82,12 +89,17 @@ export function BookingForm({
   const [errorKey, setErrorKey]               = useState(0) // shake re-trigger
   const [loading, setLoading]                 = useState(false)
   const [serverError, setServerError]         = useState<string | null>(null)
+  const [conflictMessage, setConflictMessage] = useState<string | null>(null)
+  const conflictTriggerRef = useRef<HTMLElement | null>(null)
+  const conflictCloseRef = useRef<HTMLButtonElement>(null)
   const [bookedSlots, setBookedSlots]         = useState<Slot[]>([])
   const [loadingSlots, setLoadingSlots]       = useState(false)
 
   // Inventaris & Include Peminjaman state
   const [labFacilities, setLabFacilities]     = useState<LabFacility[]>([])
   const [loadingFacilities, setLoadingFacilities] = useState(false)
+  const [facilitiesError, setFacilitiesError] = useState<string | null>(null)
+  const [facilitiesRetry, setFacilitiesRetry] = useState(0)
   const [includedItems, setIncludedItems]     = useState<IncludedItem[]>([])
   const [customItemName, setCustomItemName]   = useState('')
   const [customItemQty, setCustomItemQty]     = useState('1')
@@ -98,7 +110,7 @@ export function BookingForm({
   useEffect(() => {
     if (!labId || !date) return
     let isMounted = true
-    setLoadingSlots(true)
+    queueMicrotask(() => { if (isMounted) setLoadingSlots(true) })
     fetch(`/api/bookings/slots?laboratoryId=${labId}&bookingDate=${date}`)
       .then((r) => r.json())
       .then((data) => { if (isMounted) { setBookedSlots(data.slots || []); setLoadingSlots(false) } })
@@ -106,17 +118,25 @@ export function BookingForm({
     return () => { isMounted = false }
   }, [labId, date])
 
-  // Fetch lab inventory/facilities when labId changes
+  // Fetch inventory and calculate availability for the selected time window.
   useEffect(() => {
     if (!labId) {
-      setLabFacilities([])
-      setIncludedItems([])
+      queueMicrotask(() => {
+        setLabFacilities([])
+        setIncludedItems([])
+        setFacilitiesError(null)
+      })
       return
     }
     let isMounted = true
-    setLoadingFacilities(true)
-    fetch(`/api/labs/${labId}/facilities`)
-      .then((r) => r.json())
+    queueMicrotask(() => { if (isMounted) { setLoadingFacilities(true); setFacilitiesError(null) } })
+    const params = new URLSearchParams({ bookingDate: date, startTime, endTime })
+    fetch(`/api/labs/${labId}/facilities?${params.toString()}`)
+      .then(async (r) => {
+        const data = await r.json().catch(() => null)
+        if (!r.ok) throw new Error(data?.error ?? 'Daftar inventaris gagal dimuat.')
+        return data
+      })
       .then((data) => {
         if (!isMounted) return
         const list: LabFacility[] = data.facilities || []
@@ -134,13 +154,41 @@ export function BookingForm({
               }))
           )
         } else {
-          setIncludedItems([])
+          setIncludedItems((previous) => previous.filter((item) => list.some((facility) => facility.id === item.facilityId)))
         }
         setLoadingFacilities(false)
       })
-      .catch(() => { if (isMounted) setLoadingFacilities(false) })
+      .catch((error: unknown) => { if (isMounted) { setLoadingFacilities(false); setFacilitiesError(error instanceof Error ? error.message : 'Daftar inventaris gagal dimuat.') } })
     return () => { isMounted = false }
-  }, [labId])
+  }, [labId, date, startTime, endTime, bookingType, facilitiesRetry])
+
+  useEffect(() => {
+    if (!conflictMessage) return
+    conflictCloseRef.current?.focus()
+    function handleConflictKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        closeConflict()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const dialog = document.getElementById('booking-conflict-dialog')
+      if (!dialog) return
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter((element) => !element.hasAttribute('disabled'))
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', handleConflictKeyDown)
+    return () => document.removeEventListener('keydown', handleConflictKeyDown)
+  }, [conflictMessage])
+
+  function closeConflict() {
+    setConflictMessage(null)
+    window.setTimeout(() => conflictTriggerRef.current?.focus(), 0)
+  }
 
   // When switching bookingType, adjust default included items sensibly
   function handleBookingTypeChange(nextType: 'ROOM' | 'EQUIPMENT') {
@@ -211,7 +259,7 @@ export function BookingForm({
     const e: Record<string, string> = {}
     if (!labId) e.lab = 'Pilih laboratorium.'
     if (!date) e.date = 'Pilih tanggal peminjaman.'
-    const todayStr = new Date().toISOString().split('T')[0]
+    const todayStr = getJakartaToday()
     if (date && date < todayStr) e.date = 'Tanggal peminjaman tidak boleh di masa lalu.'
     if (!startTime) e.startTime = 'Isi waktu mulai.'
     if (!endTime) e.endTime = 'Isi waktu selesai.'
@@ -221,6 +269,13 @@ export function BookingForm({
 
     if (bookingType === 'EQUIPMENT' && includedItems.length === 0) {
       e.includedItems = 'Pilih minimal 1 alat/inventaris khusus (misal: Komputer/PC, TV, Proyektor) yang ingin dipinjam.'
+    }
+    if (bookingType === 'EQUIPMENT') {
+      const stockIssue = includedItems.find((item) => {
+        const facility = labFacilities.find((candidate) => candidate.id === item.facilityId)
+        return facility && (item.quantity ?? 1) > (facility.availableQuantity ?? facility.quantity ?? 0)
+      })
+      if (stockIssue) e.includedItems = `Jumlah ${stockIssue.name} melebihi stok yang tersedia pada waktu tersebut.`
     }
 
     const trimmedPurpose = purpose.trim()
@@ -248,6 +303,7 @@ export function BookingForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setServerError(null)
+    setConflictMessage(null)
     if (!validate()) return
     setLoading(true)
     const res = await fetch('/api/bookings', {
@@ -268,8 +324,17 @@ export function BookingForm({
     })
     const data = await res.json()
     if (!res.ok) {
+<<<<<<< Updated upstream
       setServerError(data.error ?? 'Terjadi kesalahan sistem.')
       setErrorKey((k) => k + 1)
+=======
+      if (res.status === 409) {
+        conflictTriggerRef.current = document.activeElement as HTMLElement | null
+        setConflictMessage(data.details ? `${data.error ?? 'Ketersediaan tidak mencukupi.'} ${data.details}` : (data.error ?? 'Slot yang dipilih sudah bentrok dengan jadwal lain.'))
+      } else {
+        setServerError(data.error ?? 'Terjadi kesalahan sistem.')
+      }
+>>>>>>> Stashed changes
       setLoading(false)
       return
     }
@@ -281,7 +346,30 @@ export function BookingForm({
     : labFacilities
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+    <>
+      {conflictMessage && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onClick={closeConflict}>
+          <div id="booking-conflict-dialog" className="neo-card w-full max-w-md overflow-hidden bg-white shadow-[6px_6px_0px_0px_#0f172a]" role="alertdialog" aria-modal="true" aria-labelledby="booking-conflict-title" aria-describedby="booking-conflict-description" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-center justify-between border-b-2 border-slate-900 bg-rose-50 px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border-2 border-slate-900 bg-rose-200 text-rose-800">
+                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h2 id="booking-conflict-title" className="text-sm font-black uppercase tracking-tight text-slate-950">Jadwal Bentrok</h2>
+              </div>
+              <button ref={conflictCloseRef} type="button" onClick={closeConflict} aria-label="Tutup peringatan jadwal bentrok" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-100 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-950">
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="space-y-4 p-5">
+              <p id="booking-conflict-description" className="text-sm font-bold leading-relaxed text-slate-700">{conflictMessage}</p>
+              <p className="text-xs font-medium leading-relaxed text-slate-500">Pilih tanggal atau jam lain. Jadwal dapat berubah saat admin memproses pengajuan lain.</p>
+              <button type="button" onClick={closeConflict} className="neo-btn neo-btn-primary w-full py-3 text-sm font-black">Pilih Waktu Lain</button>
+            </div>
+          </div>
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       {serverError && (
         <div className="flex items-center gap-2.5 rounded-xl bg-[#FDE8E6] border-2 border-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17] px-4 py-3 text-xs font-bold text-[#9E221A]" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} />{serverError}
@@ -289,13 +377,25 @@ export function BookingForm({
       )}
 
       {/* Jenis Peminjaman */}
+<<<<<<< Updated upstream
       <div>
         <span className={LABEL_CLS}>Jenis Peminjaman <span className="text-[#C83228]">*</span></span>
+=======
+      <fieldset aria-describedby="booking-type-help">
+        <legend className={LABEL_CLS}>Jenis Peminjaman <span className="text-rose-500">*</span></legend>
+        <div id="booking-type-help" className="mb-3 flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs leading-relaxed text-slate-700">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
+          <p>
+            Pilih sesuai kebutuhan Anda: <strong>Ruangan Lab</strong> berarti memakai satu ruangan beserta fasilitas di dalamnya. <strong>Alat Khusus</strong> berarti hanya meminjam perangkat tertentu seperti PC, proyektor, atau Smart TV.
+          </p>
+        </div>
+>>>>>>> Stashed changes
         <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => handleBookingTypeChange('ROOM')}
-            className={`flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-all ${
+            aria-pressed={bookingType === 'ROOM'}
+            className={`min-h-11 flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-all ${
               bookingType === 'ROOM'
                 ? 'border-[#1F1A17] bg-[#FBF0D9] shadow-[3px_3px_0px_0px_#1F1A17]'
                 : 'border-[#DDD5C7] bg-[#FCFBF8] hover:border-[#857A73]'
@@ -317,7 +417,8 @@ export function BookingForm({
           <button
             type="button"
             onClick={() => handleBookingTypeChange('EQUIPMENT')}
-            className={`flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-all ${
+            aria-pressed={bookingType === 'EQUIPMENT'}
+            className={`min-h-11 flex items-start gap-3 rounded-xl border-2 p-3.5 text-left transition-all ${
               bookingType === 'EQUIPMENT'
                 ? 'border-[#1F1A17] bg-[#E2EBF0] shadow-[3px_3px_0px_0px_#1F1A17]'
                 : 'border-[#DDD5C7] bg-[#FCFBF8] hover:border-[#857A73]'
@@ -336,10 +437,11 @@ export function BookingForm({
             </div>
           </button>
         </div>
-      </div>
+      </fieldset>
 
       {/* Lab selector */}
       <div>
+<<<<<<< Updated upstream
         <label htmlFor="bf-lab" className={LABEL_CLS}>Pilih Laboratorium <span className="text-[#C83228]">*</span></label>
         <NeoSelect
           id="bf-lab"
@@ -353,6 +455,16 @@ export function BookingForm({
           size="md"
         />
         {errors.lab && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.lab}</p>}
+=======
+        <label htmlFor="bf-lab" className={LABEL_CLS}>Pilih Laboratorium <span className="text-rose-500">*</span></label>
+        <select id="bf-lab" value={labId} onChange={(e) => setLabId(e.target.value)} aria-invalid={Boolean(errors.lab)} aria-describedby={errors.lab ? 'bf-lab-error' : undefined} className={INPUT_CLS + ' cursor-pointer'}>
+          <option value="">-- Pilih Laboratorium --</option>
+          {labs.map((l) => (
+            <option key={l.id} value={l.id}>{l.name} — {l.location} (Kapasitas: {l.capacity} orang)</option>
+          ))}
+        </select>
+        {errors.lab && <p id="bf-lab-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.lab}</p>}
+>>>>>>> Stashed changes
       </div>
 
       {/* Include Peminjaman / Inventaris Checklist */}
@@ -380,19 +492,36 @@ export function BookingForm({
           </div>
 
           {loadingFacilities ? (
+<<<<<<< Updated upstream
             <p className="text-xs font-bold text-[#857A73] py-2">Memuat daftar inventaris lab...</p>
+=======
+            <p className="text-xs font-bold text-slate-500 py-2">Memuat daftar inventaris lab...</p>
+          ) : facilitiesError ? (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 p-3" role="alert">
+              <p className="text-xs font-black text-rose-800">Daftar inventaris gagal dimuat.</p>
+              <p className="mt-0.5 text-[11px] font-bold text-rose-700">{facilitiesError}</p>
+              <button type="button" onClick={() => setFacilitiesRetry((value) => value + 1)} className="mt-2 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-black text-rose-800 hover:bg-rose-100">Coba Lagi</button>
+            </div>
+>>>>>>> Stashed changes
           ) : displayedFacilities.length > 0 ? (
             <div className="grid gap-2 sm:grid-cols-2">
               {displayedFacilities.map((f) => {
                 const selectedItem = includedItems.find((item) => item.facilityId === f.id)
                 const isSelected = Boolean(selectedItem)
+                const availableQuantity = f.availableQuantity ?? f.quantity ?? 0
+                const unavailable = bookingType === 'EQUIPMENT' && availableQuantity <= 0
                 return (
                   <div
                     key={f.id}
                     className={`rounded-xl border-2 p-3 transition-all ${
                       isSelected
+<<<<<<< Updated upstream
                         ? 'border-[#284B63] bg-[#FCFBF8] shadow-[2px_2px_0px_0px_#284B63]'
                         : 'border-[#DDD5C7] bg-[#FCFBF8]/70 hover:border-[#857A73]'
+=======
+                        ? 'border-blue-600 bg-white shadow-[2px_2px_0px_0px_#2563eb]'
+                        : unavailable ? 'border-slate-200 bg-slate-100 opacity-70' : 'border-slate-200 bg-white/70 hover:border-slate-300'
+>>>>>>> Stashed changes
                     }`}
                   >
                     <label className="flex items-start gap-2.5 cursor-pointer">
@@ -400,7 +529,13 @@ export function BookingForm({
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleFacilityItem(f)}
+<<<<<<< Updated upstream
                         className="mt-0.5 h-4 w-4 rounded border-[#857A73] text-[#284B63] shrink-0"
+=======
+                        disabled={unavailable}
+                        aria-label={`${f.facilityName}, ${unavailable ? 'stok habis' : `${availableQuantity} unit tersedia`}`}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-400 text-blue-600 shrink-0"
+>>>>>>> Stashed changes
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1.5">
@@ -417,8 +552,14 @@ export function BookingForm({
                         {f.details && (
                           <p className="text-[10px] font-medium text-[#857A73] mt-0.5 line-clamp-2">{f.details}</p>
                         )}
+<<<<<<< Updated upstream
                         <p className="text-[10px] font-bold text-[#857A73] mt-1">
                           Tersedia: {f.quantity ?? '—'} unit · Kondisi: {f.condition}
+=======
+                        <p className="text-[10px] font-bold text-slate-400 mt-1">
+                          Tersedia: {bookingType === 'EQUIPMENT' ? availableQuantity : (f.quantity ?? '—')} dari {f.quantity ?? '—'} unit · Kondisi: {f.condition}
+                          {bookingType === 'EQUIPMENT' && f.reservedQuantity ? ` · ${f.reservedQuantity} unit terpakai pada jam ini` : ''}
+>>>>>>> Stashed changes
                         </p>
                       </div>
                     </label>
@@ -428,10 +569,15 @@ export function BookingForm({
                         <input
                           type="number"
                           min={1}
-                          max={f.quantity ?? 100}
+                          max={availableQuantity || 1}
                           value={selectedItem?.quantity ?? 1}
+<<<<<<< Updated upstream
                           onChange={(e) => updateItemQuantity(f.id, f.facilityName, parseInt(e.target.value, 10) || 1)}
                           className="w-20 rounded-md border border-[#DDD5C7] px-2 py-0.5 text-xs font-black text-[#1F1A17] text-center"
+=======
+                          onChange={(e) => updateItemQuantity(f.id, f.facilityName, Math.min(availableQuantity || 1, parseInt(e.target.value, 10) || 1))}
+                          className="w-20 rounded-md border border-slate-300 px-2 py-0.5 text-xs font-black text-slate-900 text-center"
+>>>>>>> Stashed changes
                         />
                       </div>
                     )}
@@ -450,6 +596,7 @@ export function BookingForm({
             <p className="text-[10px] font-black uppercase tracking-wide text-[#5C534E] mb-1.5">
               Tambah Item Khusus / Kebutuhan Lainnya (Opsional)
             </p>
+            <p className="mb-2 text-[11px] font-bold text-slate-500">Item manual tetap akan diperiksa admin karena belum memiliki stok terdata.</p>
             <div className="flex flex-wrap gap-2">
               <input
                 type="text"
@@ -516,24 +663,39 @@ export function BookingForm({
             <Calendar className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
             Tanggal <span className="text-[#C83228]">*</span>
           </label>
+<<<<<<< Updated upstream
           <input id="bf-date" type="date" value={date} min={new Date().toISOString().split('T')[0]} onChange={(e) => setDate(e.target.value)} className={INPUT_CLS} />
           {errors.date && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.date}</p>}
+=======
+          <input id="bf-date" type="date" value={date} min={getJakartaToday()} onChange={(e) => setDate(e.target.value)} aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? 'bf-date-error' : undefined} className={INPUT_CLS} />
+          {errors.date && <p id="bf-date-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.date}</p>}
+>>>>>>> Stashed changes
         </div>
         <div>
           <label htmlFor="bf-start" className={LABEL_CLS}>
             <Clock className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
             Jam Mulai <span className="text-[#C83228]">*</span>
           </label>
+<<<<<<< Updated upstream
           <input id="bf-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={INPUT_CLS} />
           {errors.startTime && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.startTime}</p>}
+=======
+          <input id="bf-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} aria-invalid={Boolean(errors.startTime)} aria-describedby={errors.startTime ? 'bf-start-error' : undefined} className={INPUT_CLS} />
+          {errors.startTime && <p id="bf-start-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.startTime}</p>}
+>>>>>>> Stashed changes
         </div>
         <div>
           <label htmlFor="bf-end" className={LABEL_CLS}>
             <Clock className="inline h-3 w-3 mr-1 mb-0.5" aria-hidden="true" />
             Jam Selesai <span className="text-[#C83228]">*</span>
           </label>
+<<<<<<< Updated upstream
           <input id="bf-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={INPUT_CLS} />
           {errors.endTime && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.endTime}</p>}
+=======
+          <input id="bf-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} aria-invalid={Boolean(errors.endTime)} aria-describedby={errors.endTime ? 'bf-end-error' : undefined} className={INPUT_CLS} />
+          {errors.endTime && <p id="bf-end-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.endTime}</p>}
+>>>>>>> Stashed changes
         </div>
       </div>
 
@@ -572,6 +734,8 @@ export function BookingForm({
         </div>
         <textarea
           id="bf-purpose"
+          aria-invalid={Boolean(errors.purpose)}
+          aria-describedby={errors.purpose ? 'bf-purpose-error' : 'bf-purpose-hint'}
           rows={3}
           value={purpose}
           maxLength={250}
@@ -583,8 +747,13 @@ export function BookingForm({
           }
           className={INPUT_CLS + ' resize-none'}
         />
+<<<<<<< Updated upstream
         <p className="text-[10px] font-bold text-[#857A73] mt-1">Gunakan bahasa formal akademik, min. 15 karakter.</p>
         {errors.purpose && <p className="text-xs font-bold text-[#9E221A] mt-1">{errors.purpose}</p>}
+=======
+        <p id="bf-purpose-hint" className="text-xs font-bold text-slate-600 mt-1">Gunakan bahasa formal akademik, min. 15 karakter.</p>
+        {errors.purpose && <p id="bf-purpose-error" role="alert" className="text-xs font-bold text-rose-600 mt-1">{errors.purpose}</p>}
+>>>>>>> Stashed changes
       </div>
 
       {/* Jumlah peserta */}
@@ -595,6 +764,7 @@ export function BookingForm({
         </label>
         <input
           id="bf-participants"
+          aria-invalid={Boolean(errors.participantCount)}
           type="number"
           min="1"
           value={participantCount}
@@ -645,6 +815,7 @@ export function BookingForm({
           </>
         )}
       </button>
-    </form>
+      </form>
+    </>
   )
 }

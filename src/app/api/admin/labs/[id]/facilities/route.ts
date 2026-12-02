@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { users, laboratoryFacilities } from '@/db/schema'
+import { facilityUnits, users, laboratoryFacilities } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -41,9 +41,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Jumlah unit harus minimal 1.' }, { status: 400 })
   }
 
-  const [facility] = await db
-    .insert(laboratoryFacilities)
-    .values({
+  const [facility] = await db.transaction(async (tx) => {
+    const [created] = await tx.insert(laboratoryFacilities).values({
       laboratoryId,
       facilityName: facilityName.trim(),
       category: typeof category === 'string' && category.trim() ? category.trim() : 'Lainnya',
@@ -52,8 +51,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       condition: typeof condition === 'string' && condition.trim() ? condition.trim() : 'Baik',
       isBorrowable: typeof isBorrowable === 'boolean' ? isBorrowable : true,
       details: typeof details === 'string' && details.trim() ? details.trim() : null,
-    })
-    .returning()
+    }).returning()
+    if ((parsedQty ?? 0) > 0) {
+      await tx.insert(facilityUnits).values(Array.from({ length: parsedQty ?? 0 }, (_, index) => ({
+        facilityId: created.id,
+        unitCode: `UNIT-${String(index + 1).padStart(3, '0')}`,
+        status: condition === 'Rusak' ? 'maintenance' : 'available',
+        condition: condition === 'Rusak' ? 'rusak_berat' : condition === 'Perlu Perawatan' ? 'rusak_ringan' : 'baik',
+        notes: 'Unit dibuat bersama inventaris baru.',
+      })))
+    }
+    return [created]
+  })
 
   return NextResponse.json({ success: true, facility }, { status: 201 })
 }

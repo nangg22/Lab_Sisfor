@@ -33,7 +33,7 @@ export function Navbar({ userName, userRole, pendingCount }: NavbarProps) {
 
   async function handleLogout() {
     setLoggingOut(true)
-    await signOut({ callbackUrl: '/auth/login' })
+    await signOut({ callbackUrl: '/auth/login?logged_out=1' })
   }
 
   const userLinks = [

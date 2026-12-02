@@ -2,11 +2,12 @@ import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { users, laboratories, laboratoryFacilities, bookings, laboratoryAssignments } from '@/db/schema'
+import { users, laboratories, laboratoryFacilities, facilityUnits, bookings, laboratoryAssignments } from '@/db/schema'
 import { eq, count } from 'drizzle-orm'
 import { LabForm } from '../../lab-form'
 import { LabFacilitiesEditor } from './lab-facilities-editor'
 import { LabAslabEditor } from './lab-aslab-editor'
+import { LabFacilityUnitsManager } from './lab-facility-units-manager'
 import { ArrowLeft, FlaskConical, Users, MapPin, Calendar, Layers, Activity } from 'lucide-react'
 
 interface Props { params: Promise<{ id: string }> }
@@ -38,6 +39,7 @@ export default async function EditLabPage({ params }: Props) {
     .orderBy(laboratoryFacilities.createdAt)
 
   const [bookingCountRow] = await db.select({ count: count() }).from(bookings).where(eq(bookings.laboratoryId, id))
+  const units = await db.select({ id: facilityUnits.id, facilityId: facilityUnits.facilityId, unitCode: facilityUnits.unitCode, serialNumber: facilityUnits.serialNumber, status: facilityUnits.status, condition: facilityUnits.condition, notes: facilityUnits.notes }).from(facilityUnits).innerJoin(laboratoryFacilities, eq(facilityUnits.facilityId, laboratoryFacilities.id)).where(eq(laboratoryFacilities.laboratoryId, id)).orderBy(facilityUnits.unitCode)
   const totalBookings = bookingCountRow?.count ?? 0
 
   const assignments = await db
@@ -116,6 +118,8 @@ export default async function EditLabPage({ params }: Props) {
         </div>
         <LabFacilitiesEditor laboratoryId={lab.id} initialFacilities={facilities} />
       </div>
+
+      <LabFacilityUnitsManager laboratoryId={lab.id} facilities={facilities.map(({ id: facilityId, facilityName }) => ({ id: facilityId, facilityName }))} initialUnits={units} />
 
       {/* Aslab Assignment */}
       <div>

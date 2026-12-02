@@ -50,6 +50,8 @@ npm run db:push
 npm run db:seed
 ```
 
+Jika menggunakan migrasi SQL bertahap, pastikan migrasi manual di folder `drizzle/` juga dijalankan berurutan. Khusus fitur pelacakan unit fisik, jalankan `drizzle/0007_facility_units_tracking.sql` setelah tabel `laboratory_facilities`, `bookings`, dan `users` tersedia. Migrasi ini membuat `facility_units`, `booking_facility_units`, serta melakukan backfill stok agregat menjadi unit `UNIT-001`, `UNIT-002`, dan seterusnya.
+
 ### 4. Menjalankan Server Development
 
 ```bash

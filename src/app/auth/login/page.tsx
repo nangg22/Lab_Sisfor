@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { signIn } from 'next-auth/react'
 import Link from 'next/link'
+<<<<<<< Updated upstream
 import {
   LogIn, AlertCircle, Eye, EyeOff,
   Mail, Lock, ShieldCheck, CheckCircle2,
@@ -50,6 +51,92 @@ export default function LoginPage() {
       const res  = await fetch('/api/auth/resend-verification', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: em }),
+=======
+import { FlaskConical, LogIn, Eye, EyeOff, Lock, ShieldCheck, Mail } from 'lucide-react'
+import { AuthBanner, AuthToast, type AuthFeedbackVariant } from '@/components/auth/auth-feedback'
+
+interface FeedbackState {
+  variant: AuthFeedbackVariant
+  title?: string
+  message: string
+}
+
+function getSafeCallbackUrl(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
+    return '/dashboard'
+  }
+  return raw
+}
+
+export default function LoginPage() {
+  const router = useRouter()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [banner, setBanner] = useState<FeedbackState | null>(null)
+  const [toast, setToast] = useState<FeedbackState | null>(null)
+  const [callbackUrl, setCallbackUrl] = useState('/dashboard')
+  const [loading, setLoading] = useState(false)
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    // Keep the content visible by default; enhance the entrance after first paint.
+    const id = requestAnimationFrame(() => {
+      setMounted(true)
+      const params = new URLSearchParams(window.location.search)
+      setCallbackUrl(getSafeCallbackUrl(params.get('callbackUrl')))
+
+      if (params.get('registered') === '1' || params.get('registered') === 'pending') {
+        setBanner({
+          variant: 'success',
+          title: 'Pendaftaran Berhasil! Menunggu Persetujuan Admin',
+          message:
+            'Akun Anda telah terdaftar dan sedang dalam antrean verifikasi Admin Laboratorium. Anda baru dapat masuk setelah akun diaktifkan.',
+        })
+      } else if (params.get('reset') === '1') {
+        setBanner({
+          variant: 'success',
+          title: 'Kata Sandi Diperbarui',
+          message: 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru Anda.',
+        })
+      } else if (params.get('logged_out') === '1') {
+        const msg = 'Anda telah berhasil keluar dari sesi.'
+        setBanner({ variant: 'info', message: msg })
+        setToast({ variant: 'info', message: msg })
+      } else if (params.get('error') === 'RateLimited') {
+        setBanner({
+          variant: 'warning',
+          title: 'Terlalu Banyak Percobaan',
+          message: 'Terlalu banyak percobaan masuk. Silakan tunggu beberapa saat sebelum mencoba lagi.',
+        })
+      } else if (params.get('callbackUrl')) {
+        setBanner({
+          variant: 'warning',
+          title: 'Sesi Berakhir atau Belum Masuk',
+          message: 'Sesi Anda telah berakhir atau Anda perlu masuk terlebih dahulu untuk mengakses halaman tersebut.',
+        })
+      }
+    })
+    return () => cancelAnimationFrame(id)
+  }, [])
+
+  function clearErrorBanner() {
+    if (banner && (banner.variant === 'error' || banner.variant === 'warning')) {
+      setBanner(null)
+    }
+  }
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault()
+    setBanner(null)
+    setLoading(true)
+
+    try {
+      const result = await signIn('credentials', {
+        email: email.trim(),
+        password,
+        redirect: false,
+>>>>>>> Stashed changes
       })
       const data = await res.json()
       if (!res.ok) { setResendError(data.error || 'Gagal.'); return }
@@ -58,6 +145,7 @@ export default function LoginPage() {
     finally   { setResendLoading(false) }
   }
 
+<<<<<<< Updated upstream
   const spin: React.CSSProperties = {
     display: 'inline-block', width: 15, height: 15, flexShrink: 0,
     border: '2.5px solid rgba(246,241,231,0.3)', borderTopColor: '#F6F1E7',
@@ -70,6 +158,85 @@ export default function LoginPage() {
      * Card is centred both axes, same as original design.
      */
     <div className="relative h-screen overflow-hidden flex items-center justify-center px-4">
+=======
+      if (result?.status === 429 || result?.error === 'RateLimited') {
+        setBanner({
+          variant: 'warning',
+          title: 'Terlalu Banyak Percobaan',
+          message: 'Terlalu banyak percobaan masuk. Silakan tunggu beberapa saat sebelum mencoba lagi.',
+        })
+        setLoading(false)
+        return
+      }
+
+      if (result?.code === 'account_pending') {
+        setBanner({
+          variant: 'warning',
+          title: 'Menunggu Persetujuan Admin',
+          message:
+            'Akun Anda masih menunggu persetujuan Admin Laboratorium. Silakan hubungi laboran atau coba masuk kembali setelah akun diaktifkan.',
+        })
+        setLoading(false)
+        return
+      }
+
+      if (result?.code === 'account_rejected') {
+        setBanner({
+          variant: 'error',
+          title: 'Akun Ditolak / Dinonaktifkan',
+          message:
+            'Pengajuan akun Anda ditolak atau dinonaktifkan. Hubungi Admin Sistem Informasi untuk bantuan.',
+        })
+        setLoading(false)
+        return
+      }
+
+      if (result?.code === 'invalid_credentials' || result?.error) {
+        setBanner({
+          variant: 'error',
+          message: 'Email atau kata sandi salah. Periksa kembali data Anda.',
+        })
+        setLoading(false)
+        return
+      }
+
+      setToast({
+        variant: 'success',
+        title: 'Berhasil Masuk!',
+        message: 'Mengalihkan ke dashboard…',
+      })
+
+      window.setTimeout(() => {
+        router.push(callbackUrl)
+        router.refresh()
+      }, 450)
+    } catch (err) {
+      console.error('Login error:', err)
+      setBanner({
+        variant: 'error',
+        message: 'Tidak dapat menghubungi server. Periksa koneksi internet dan coba lagi.',
+      })
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      {toast && (
+        <AuthToast
+          variant={toast.variant}
+          title={toast.title}
+          message={toast.message}
+          onClose={() => setToast(null)}
+        />
+      )}
+
+      {/* Subtle decorative blobs */}
+      <div className="auth-bg-blob auth-bg-blob-1" aria-hidden="true" />
+      <div className="auth-bg-blob auth-bg-blob-2" aria-hidden="true" />
+      <div className="auth-bg-blob auth-bg-blob-3" aria-hidden="true" />
+      <div className="auth-bg-grid"              aria-hidden="true" />
+>>>>>>> Stashed changes
 
       {/* Grainient background */}
       <div className="fixed inset-0 z-0" aria-hidden="true">
@@ -125,15 +292,22 @@ export default function LoginPage() {
               Kelola pengajuan dan jadwal peminjaman laboratorium Anda.
             </p>
 
+<<<<<<< Updated upstream
             {/* Info box */}
             <div style={{ background: '#D8E8DF', border: '1.5px solid rgba(27,67,50,0.3)', borderRadius: 12, padding: '9px 12px', fontSize: '0.76rem', color: '#1B4332', lineHeight: 1.5, marginBottom: '0.9rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 800, marginBottom: 2 }}>
                 <ShieldCheck style={{ width: 13, height: 13, flexShrink: 0 }} aria-hidden="true" />
+=======
+            <div className="auth-access-note">
+              <div className="auth-access-note__title">
+                <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+>>>>>>> Stashed changes
                 Akses Khusus Civitas UISI
               </div>
               Gunakan <strong>@student.uisi.ac.id</strong> (Mahasiswa) atau <strong>@uisi.ac.id</strong> (Dosen/Pengelola).
             </div>
 
+<<<<<<< Updated upstream
             {registeredPending && (
               <div className="flex items-center gap-2 rounded-xl mb-3 px-3 py-2.5 text-xs font-bold"
                 style={{ background: '#D8E8DF', border: '1.5px solid #1B4332', color: '#1B4332' }} role="status">
@@ -149,6 +323,16 @@ export default function LoginPage() {
                 <AlertCircle style={{ width: 13, height: 13, flexShrink: 0 }} strokeWidth={2} aria-hidden="true" />
                 {error}
               </div>
+=======
+            {banner && (
+              <AuthBanner
+                id="login-feedback"
+                variant={banner.variant}
+                title={banner.title}
+                message={banner.message}
+                onDismiss={() => setBanner(null)}
+              />
+>>>>>>> Stashed changes
             )}
 
             <form onSubmit={handleLogin} className="space-y-3.5" noValidate>
@@ -157,6 +341,7 @@ export default function LoginPage() {
                 <label htmlFor="login-email" style={{ fontSize: '0.68rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1F1A17' }}>
                   Email <span aria-hidden="true" style={{ color: '#C43127' }}>*</span>
                 </label>
+<<<<<<< Updated upstream
                 <div className="relative flex items-center">
                   <Mail aria-hidden="true" style={{ position: 'absolute', left: 12, width: 17, height: 17, color: '#857A73', pointerEvents: 'none' }} />
                   <input id="login-email" type="email" value={email} onChange={e => setEmail(e.target.value)}
@@ -165,6 +350,27 @@ export default function LoginPage() {
                     style={{ width: '100%', height: 46, paddingLeft: 40, paddingRight: 12, fontSize: '0.875rem', fontWeight: 500, color: '#1F1A17', backgroundColor: '#fff', border: '2px solid #1F1A17', borderRadius: 10, outline: 'none' }}
                     onFocus={e => { (e.target as HTMLInputElement).style.boxShadow = '0 0 0 3px rgba(92,22,36,0.15)' }}
                     onBlur={e  => { (e.target as HTMLInputElement).style.boxShadow = 'none' }} />
+=======
+                <div className="auth-input-wrap">
+                  <Mail className="auth-input-icon" aria-hidden="true" />
+                  <input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      clearErrorBanner()
+                    }}
+                    placeholder="nama@student.uisi.ac.id atau nama@uisi.ac.id"
+                    required
+                    disabled={loading}
+                    autoComplete="email"
+                    className="auth-input"
+                    aria-required="true"
+                    aria-describedby={banner ? 'login-feedback' : undefined}
+                    aria-invalid={banner?.variant === 'error'}
+                  />
+>>>>>>> Stashed changes
                 </div>
               </div>
 
@@ -173,6 +379,7 @@ export default function LoginPage() {
                 <label htmlFor="login-password" style={{ fontSize: '0.68rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1F1A17' }}>
                   Kata Sandi <span aria-hidden="true" style={{ color: '#C43127' }}>*</span>
                 </label>
+<<<<<<< Updated upstream
                 <div className="relative flex items-center">
                   <Lock aria-hidden="true" style={{ position: 'absolute', left: 12, width: 17, height: 17, color: '#857A73', pointerEvents: 'none' }} />
                   <input id="login-password" type={showPassword ? 'text' : 'password'} value={password}
@@ -186,10 +393,42 @@ export default function LoginPage() {
                     aria-label={showPassword ? 'Sembunyikan' : 'Tampilkan'}
                     style={{ position: 'absolute', right: 10, color: '#857A73', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', padding: 4 }}>
                     {showPassword ? <EyeOff style={{ width: 16, height: 16 }} aria-hidden="true" /> : <Eye style={{ width: 16, height: 16 }} aria-hidden="true" />}
+=======
+                <div className="auth-input-wrap">
+                  <Lock className="auth-input-icon" aria-hidden="true" />
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value)
+                      clearErrorBanner()
+                    }}
+                    placeholder="••••••••"
+                    required
+                    disabled={loading}
+                    autoComplete="current-password"
+                    className="auth-input auth-input--password"
+                    aria-required="true"
+                    aria-describedby={banner ? 'login-feedback' : undefined}
+                    aria-invalid={banner?.variant === 'error'}
+                  />
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="auth-eye-btn"
+                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  >
+                    {showPassword
+                      ? <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      : <Eye    className="h-4 w-4" aria-hidden="true" />}
+>>>>>>> Stashed changes
                   </button>
                 </div>
               </div>
 
+<<<<<<< Updated upstream
               {/* Masuk */}
               <button type="submit" disabled={loading}
                 className="relative w-full flex items-center justify-center gap-2 font-black tracking-wide uppercase overflow-hidden"
@@ -222,6 +461,26 @@ export default function LoginPage() {
               {resendMessage && <p className="text-center text-xs font-bold" style={{ color: '#1B4332' }} role="status">{resendMessage}</p>}
               {resendError   && <p className="text-center text-xs font-bold" style={{ color: '#C43127' }} role="alert">{resendError}</p>}
             </div>
+=======
+              {/* Submit */}
+              <div className="auth-submit-wrap">
+                <button type="submit" disabled={loading} className="auth-submit">
+                  {loading ? (
+                    <>
+                      <span className="auth-spinner" aria-hidden="true" />
+                      Memverifikasi akun…
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="h-4 w-4" aria-hidden="true" />
+                      Masuk
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+
+>>>>>>> Stashed changes
           </div>
 
           {/* Footer */}

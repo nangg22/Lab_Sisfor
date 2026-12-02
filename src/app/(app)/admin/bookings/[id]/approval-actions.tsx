@@ -4,17 +4,23 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CheckCircle, XCircle, AlertCircle, ChevronLeft, Check, X } from 'lucide-react'
 
-interface Props { bookingId: string; hasConflict: boolean }
+type UnitOption = { id: string; facilityId: string; facilityName: string; unitCode: string; serialNumber: string | null; status: string }
+interface Props { bookingId: string; hasConflict: boolean; conflictMessage?: string; unitOptions?: UnitOption[] }
 
-export function ApprovalActions({ bookingId, hasConflict }: Props) {
+export function ApprovalActions({ bookingId, hasConflict, conflictMessage, unitOptions = [] }: Props) {
   const router = useRouter()
   const [action, setAction]     = useState<'APPROVED' | 'REJECTED' | null>(null)
   const [reason, setReason]     = useState('')
   const [loading, setLoading]   = useState(false)
   const [completed, setCompleted] = useState(false)
   const [conflict, setConflict] = useState(false)
+<<<<<<< Updated upstream
   const [error, setError]       = useState<string | null>(null)
   const [errorKey, setErrorKey] = useState(0) // triggers re-mount for shake re-trigger
+=======
+  const [error, setError]     = useState<string | null>(null)
+  const [selectedUnitIds, setSelectedUnitIds] = useState<string[]>([])
+>>>>>>> Stashed changes
 
   async function handleDecision() {
     if (!action) return
@@ -29,17 +35,21 @@ export function ApprovalActions({ bookingId, hasConflict }: Props) {
     const res = await fetch(`/api/admin/bookings/${bookingId}/decide`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ decision: action, reason: reason.trim() || null }),
+      body: JSON.stringify({ decision: action, reason: reason.trim() || null, unitIds: selectedUnitIds }),
     })
 
     const data = await res.json()
     if (!res.ok) {
       const isConflict = res.status === 409
       setConflict(isConflict)
+<<<<<<< Updated upstream
       setError(isConflict ? 'Booking baru saja diproses admin lain. Status telah berubah.' : data.error ?? 'Gagal memproses keputusan.')
       setErrorKey((k) => k + 1)
+=======
+      setError(data.error ?? 'Gagal memproses keputusan.')
+>>>>>>> Stashed changes
       setLoading(false)
-      if (isConflict) window.setTimeout(() => router.refresh(), 900)
+      if (isConflict && data.error?.includes('sudah diproses')) window.setTimeout(() => router.refresh(), 900)
       return
     }
 
@@ -93,8 +103,13 @@ export function ApprovalActions({ bookingId, hasConflict }: Props) {
           >
             <AlertCircle className="h-4 w-4 text-[#C43127] shrink-0 mt-0.5" strokeWidth={2} />
             <div>
+<<<<<<< Updated upstream
               <p className="text-xs font-black text-[#8A1E16] uppercase tracking-wide">Konflik Jadwal</p>
               <p className="text-xs font-bold text-[#C43127] mt-0.5">Ada peminjaman lain yang sudah disetujui pada waktu bertabrakan. Persetujuan tidak dapat dilakukan.</p>
+=======
+            <p className="text-xs font-black text-rose-700 uppercase tracking-wide">{conflictMessage ? 'Konflik Stok Alat' : 'Konflik Jadwal'}</p>
+              <p className="text-xs font-bold text-rose-600 mt-0.5">{conflictMessage ?? 'Ada peminjaman lain yang sudah disetujui pada waktu bertabrakan. Persetujuan tidak dapat dilakukan.'}</p>
+>>>>>>> Stashed changes
             </div>
           </div>
         )}
@@ -155,6 +170,14 @@ export function ApprovalActions({ bookingId, hasConflict }: Props) {
             </div>
 
             {/* Textarea alasan */}
+            {action === 'APPROVED' && unitOptions.length > 0 && (
+              <div className="space-y-2">
+                <div><p className="text-[11px] font-black uppercase tracking-wider text-slate-700">Pilih Unit Fisik (Opsional)</p><p className="text-[11px] font-bold text-slate-500">Kosongkan agar sistem memilih unit tersedia otomatis. Jika memilih manual, pilih seluruh unit yang diminta.</p></div>
+                <div className="max-h-44 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2">
+                  {unitOptions.map((unit) => <label key={unit.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-white"><input type="checkbox" checked={selectedUnitIds.includes(unit.id)} onChange={() => setSelectedUnitIds((current) => current.includes(unit.id) ? current.filter((id) => id !== unit.id) : [...current, unit.id])} className="h-4 w-4 rounded border-slate-400 text-blue-600" /><span className="text-xs font-black text-slate-800">{unit.unitCode}</span><span className="text-[11px] font-bold text-slate-500">· {unit.facilityName}{unit.serialNumber ? ` · ${unit.serialNumber}` : ''}{unit.status === 'borrowed' ? ' · sudah dialokasikan pada jadwal lain' : ''}</span></label>)}
+                </div>
+              </div>
+            )}
             <div className="space-y-1.5">
               <label htmlFor="ap-reason" className="block text-[11px] font-black uppercase tracking-wider text-[#1F1A17]">
                 {action === 'REJECTED' ? 'Alasan Penolakan' : 'Catatan (Opsional)'}

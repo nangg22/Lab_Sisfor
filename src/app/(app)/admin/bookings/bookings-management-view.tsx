@@ -2,7 +2,6 @@
 
 import { useState, useRef } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { StatusBadge } from '@/components/ui/badge'
 import { FilterTabBar } from '@/components/ui/filter-tab-bar'
 import { NeoSelect } from '@/components/ui/neo-select'
@@ -51,6 +50,7 @@ const ROLE_LABELS: Record<string, string> = {
   admin: 'Admin',
 }
 
+<<<<<<< Updated upstream
 export function BookingsManagementView({
   bookings,
   currentFilter,
@@ -61,6 +61,10 @@ export function BookingsManagementView({
 }: Props) {
   const router = useRouter()
   const [search,     setSearch]     = useState('')
+=======
+export function BookingsManagementView({ bookings, currentFilter, pendingCount, canApprove, viewerRole, pagination }: Props) {
+  const [search, setSearch]         = useState('')
+>>>>>>> Stashed changes
   const [dateFilter, setDateFilter] = useState('')
   const [sortBy,     setSortBy]     = useState<'newest' | 'date'>('newest')
 

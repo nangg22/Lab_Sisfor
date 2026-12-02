@@ -4,8 +4,12 @@ import { users, passwordResetTokens } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
+import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
 
 export async function POST(request: Request) {
+  const rate = rateLimitRequest(request, 'password-reset-submit', RATE_LIMITS.passwordResetSubmit)
+  if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak percobaan reset kata sandi. Silakan coba lagi nanti.')
+
   try {
     const { token, newPassword } = await request.json()
 

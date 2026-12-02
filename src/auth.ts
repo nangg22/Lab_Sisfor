@@ -1,11 +1,26 @@
-import NextAuth from 'next-auth'
+import NextAuth, { CredentialsSignin } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
 import { db } from '@/db'
 import { users } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import bcrypt from 'bcryptjs'
 
+class InvalidCredentialsError extends CredentialsSignin {
+  code = 'invalid_credentials'
+}
+
+class AccountPendingError extends CredentialsSignin {
+  code = 'account_pending'
+}
+
+class AccountRejectedError extends CredentialsSignin {
+  code = 'account_rejected'
+}
+
+const isProduction = process.env.NODE_ENV === 'production'
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  useSecureCookies: isProduction,
   providers: [
     Credentials({
       name: 'credentials',
@@ -14,7 +29,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null
+        if (!credentials?.email || !credentials?.password) {
+          throw new InvalidCredentialsError()
+        }
 
         const [user] = await db
           .select()
@@ -22,17 +39,30 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           .where(eq(users.email, String(credentials.email).toLowerCase().trim()))
           .limit(1)
 
-        if (!user) return null
+        if (!user) {
+          throw new InvalidCredentialsError()
+        }
 
         const passwordMatch = await bcrypt.compare(
           credentials.password as string,
           user.passwordHash
         )
 
-        if (!passwordMatch) return null
+        if (!passwordMatch) {
+          throw new InvalidCredentialsError()
+        }
 
-        // Fix #2: Tolak user yang sudah dinonaktifkan
-        if (!user.isActive || user.verificationStatus !== 'ACTIVE') return null
+        if (user.verificationStatus === 'PENDING') {
+          throw new AccountPendingError()
+        }
+
+        if (
+          user.verificationStatus === 'REJECTED' ||
+          !user.isActive ||
+          user.verificationStatus !== 'ACTIVE'
+        ) {
+          throw new AccountRejectedError()
+        }
 
         return {
           id: user.id,
@@ -66,6 +96,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: {
     strategy: 'jwt',
     maxAge: 60 * 60 * 24 * 7, // 7 hari
+  },
+  cookies: {
+    sessionToken: {
+      name: `${isProduction ? '__Secure-' : ''}authjs.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: isProduction,
+        path: '/',
+      },
+    },
   },
 })
 
