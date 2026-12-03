@@ -1,9 +1,8 @@
 'use client'
 
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import {
   MoreVertical,
   Pencil,
@@ -26,6 +25,7 @@ interface LabWithCount {
   capacity: number
   description: string | null
   isActive: boolean
+  inactiveReason: string | null
   facilityCount: number
 }
 
@@ -64,6 +64,8 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
 
   /* ── Delete confirmation modal ── */
   const [confirmDelete, setConfirmDelete] = useState<LabWithCount | null>(null)
+  const [toggleTarget, setToggleTarget] = useState<LabWithCount | null>(null)
+  const [inactiveReason, setInactiveReason] = useState('')
 
   /* ── Close portal on outside-click / Escape / scroll / resize ── */
   useEffect(() => {
@@ -116,18 +118,27 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
   /* ── Toggle status (Aktifkan / Nonaktifkan) ── */
   async function handleToggleStatus(lab: LabWithCount) {
     setOpenMenuId(null)
+    if (lab.isActive) {
+      setInactiveReason(lab.inactiveReason ?? '')
+      setToggleTarget(lab)
+      return
+    }
+    await submitToggleStatus(lab, null)
+  }
+
+  async function submitToggleStatus(lab: LabWithCount, reason: string | null) {
     setLoadingId(lab.id)
     try {
       const res = await fetch(`/api/admin/labs/${lab.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isActive: !lab.isActive }),
+        body: JSON.stringify({ isActive: !lab.isActive, inactiveReason: reason }),
       })
       if (!res.ok) { setFeedback('Gagal mengubah status laboratorium.'); return }
 
       /* Optimistic update with animations */
       setLabList((prev) =>
-        prev.map((l) => l.id === lab.id ? { ...l, isActive: !l.isActive } : l)
+        prev.map((l) => l.id === lab.id ? { ...l, isActive: !l.isActive, inactiveReason: reason } : l)
       )
       setBadgePopId(lab.id)
       setHighlightId(lab.id)
@@ -287,7 +298,7 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
             <div className="p-5 space-y-3">
               <p className="text-sm font-bold leading-relaxed" style={{ color: '#1F1A17' }}>
                 Apakah Anda yakin ingin menghapus{' '}
-                <span className="font-black">"{confirmDelete.name}"</span>?
+                <span className="font-black">&quot;{confirmDelete.name}&quot;</span>?
               </p>
               <div
                 className="flex items-start gap-2 rounded-xl border-2 border-[#1F1A17] px-3.5 py-3 text-xs font-bold"
@@ -317,6 +328,28 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
           </div>
         </div>,
         document.body
+      )
+    : null
+
+  const toggleModal = toggleTarget
+    ? createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#1F1A17]/50 p-4" role="dialog" aria-modal="true" aria-labelledby="toggle-lab-title">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border-2 border-[#1F1A17] bg-[#F6F1E7] shadow-[4px_4px_0px_0px_#1F1A17]">
+            <div className="border-b-2 border-[#1F1A17] bg-[#FADFD9] px-5 py-4">
+              <h2 id="toggle-lab-title" className="text-sm font-black uppercase tracking-tight text-[#1F1A17]">Nonaktifkan Laboratorium</h2>
+              <p className="mt-0.5 text-[11px] font-bold text-[#8A1E16]">Catatan ini akan tampil di kartu lab sebagai informasi pengguna.</p>
+            </div>
+            <div className="space-y-3 p-5">
+              <p className="text-sm font-bold text-[#1F1A17]">{toggleTarget.name}</p>
+              <textarea autoFocus value={inactiveReason} onChange={(event) => setInactiveReason(event.target.value)} rows={3} maxLength={250} placeholder="Contoh: Maintenance perangkat sampai 15 Desember 2026" className="w-full rounded-lg border-2 border-[#1F1A17] bg-white px-3 py-2 text-xs font-bold text-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17]" />
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setToggleTarget(null)} className="neo-btn neo-btn-white px-4 py-2 text-xs font-black">Batal</button>
+                <button type="button" onClick={() => { const target = toggleTarget; setToggleTarget(null); void submitToggleStatus(target, inactiveReason.trim() || null) }} className="neo-btn neo-btn-danger px-4 py-2 text-xs font-black">Nonaktifkan</button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body,
       )
     : null
 
@@ -452,6 +485,11 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
                     </p>
                   )}
                 </div>
+                {!lab.isActive && lab.inactiveReason && (
+                  <div className="mt-3 rounded-lg border border-[#C43127] bg-[#FADFD9] px-3 py-2 text-[11px] font-bold text-[#8A1E16]">
+                    <span className="font-black">Alasan nonaktif:</span> {lab.inactiveReason}
+                  </div>
+                )}
               </div>
 
               {/* Footer */}
@@ -487,6 +525,7 @@ export function AdminLabsList({ labs: initialLabs }: Props) {
 
       {portalMenu}
       {deleteModal}
+      {toggleModal}
     </div>
   )
 }

@@ -79,7 +79,8 @@ export function Sidebar({ userName, userRole, pendingCount, isOpen, onToggle }: 
       navigation.find(
         (item) =>
           pathname === item.href ||
-          (item.href !== '/dashboard' && pathname.startsWith(item.href + '/')),
+          (item.href !== '/dashboard' && pathname.startsWith(item.href + '/')) ||
+          (item.href === '/admin/labs' && pathname.startsWith('/labs/')),
       )?.href ?? null,
     [pathname, navigation],
   )

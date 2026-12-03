@@ -29,17 +29,7 @@ function getPageTitle(p: string): string {
 
 /* ── Contextual action button ─────────────────────────────────────────── */
 function ActionButton({ pathname, isAdmin }: { pathname: string; isAdmin?: boolean }) {
-  if (pathname.includes('/admin/users')) {
-    return (
-      <button
-        onClick={() => alert('Tambah pengguna baru melalui halaman Registrasi atau integrasi SSO UISI.')}
-        className="neo-btn neo-btn-success px-3 py-1.5 text-xs font-bold whitespace-nowrap"
-      >
-        <Plus className="h-3.5 w-3.5" strokeWidth={2.5} />
-        <span>Tambah</span>
-      </button>
-    )
-  }
+  if (pathname.includes('/admin/users')) return null
 
   if (
     !isAdmin &&

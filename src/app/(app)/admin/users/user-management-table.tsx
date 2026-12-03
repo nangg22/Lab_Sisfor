@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, useRef, useEffect, useCallback } from 'react'
+import { useState, useTransition, useRef, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Search,
@@ -555,16 +555,16 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                       onMouseLeave={e => { (e.currentTarget as HTMLTableRowElement).style.backgroundColor = '#F6F1E7' }}
                     >
                       {/* Name + email */}
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-2.5">
+                      <td className="min-w-[220px] px-4 py-3.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
                           <div
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-black border-2 border-[#1F1A17] shadow-[1.5px_1.5px_0px_0px_#1F1A17]"
                             style={{ backgroundColor: '#D4952A', color: '#1F1A17' }}
                           >
                             {user.fullName.charAt(0).toUpperCase()}
                           </div>
-                          <div className="min-w-0">
-                            <p className="font-black truncate max-w-[180px]" style={{ color: '#1F1A17' }}>
+                          <div className="min-w-0 flex-1">
+                            <p className="min-w-0 truncate font-black" style={{ color: '#1F1A17' }} title={user.fullName}>
                               {user.fullName}
                               {isSelf && (
                                 <span

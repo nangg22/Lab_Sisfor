@@ -156,7 +156,7 @@ export function LabFacilitiesEditor({ laboratoryId, initialFacilities }: Props) 
   }
 
   return (
-    <div className="neo-card mt-3 bg-white p-4 sm:mt-4 sm:p-6">
+    <div id="inventaris-admin" className="neo-card mt-3 bg-white p-4 sm:mt-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-5">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500 border-2 border-slate-900 shadow-[2px_2px_0px_0px_#0f172a]">

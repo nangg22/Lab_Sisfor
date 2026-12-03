@@ -107,7 +107,7 @@ export default async function EditLabPage({ params }: Props) {
           <Activity className="h-4 w-4 text-slate-600" />
           <h2 className="text-[11px] font-black text-slate-700 uppercase tracking-wider sm:text-xs">Pengaturan Ruangan</h2>
         </div>
-        <LabForm mode="edit" lab={{ id: lab.id, name: lab.name, location: lab.location, capacity: lab.capacity, description: lab.description, isActive: lab.isActive }} />
+        <LabForm mode="edit" lab={{ id: lab.id, name: lab.name, location: lab.location, capacity: lab.capacity, description: lab.description, isActive: lab.isActive, inactiveReason: lab.inactiveReason }} />
       </div>
 
       {/* Facilities Editor */}

@@ -686,6 +686,17 @@ body {
 .approval-conflict-pulse {
   animation: approvalConflictPulse 720ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+.schedule-event-block {
+  height: calc(var(--event-span, 1) * 52px - 0.5rem);
+  min-height: 44px;
+}
+
+@media (min-width: 768px) {
+  .schedule-event-block {
+    height: calc(var(--event-span, 1) * 64px - 0.5rem);
+  }
+}
 .approval-checkmark {
   animation: approvalCheckmark 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }

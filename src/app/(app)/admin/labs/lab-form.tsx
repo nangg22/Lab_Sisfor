@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FlaskConical, MapPin, Users, AlignLeft, Save, ArrowLeft, CheckCircle2, AlertCircle, ToggleLeft, ToggleRight } from 'lucide-react'
 
-interface Lab { id: string; name: string; location: string; capacity: number; description: string | null; isActive: boolean }
+interface Lab { id: string; name: string; location: string; capacity: number; description: string | null; isActive: boolean; inactiveReason?: string | null }
 interface Props { mode: 'create' | 'edit'; lab?: Lab }
 
 const INPUT = 'min-h-11 w-full rounded-lg border-2 border-slate-900 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 shadow-[2px_2px_0px_0px_#0f172a] placeholder:text-slate-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500/20'
@@ -18,6 +18,7 @@ export function LabForm({ mode, lab }: Props) {
   const [capacity, setCapacity]       = useState(lab?.capacity?.toString() ?? '')
   const [description, setDescription] = useState(lab?.description ?? '')
   const [isActive, setIsActive]       = useState(lab?.isActive ?? true)
+  const [inactiveReason, setInactiveReason] = useState(lab?.inactiveReason ?? '')
   const [errors, setErrors]           = useState<Record<string, string>>({})
   const [loading, setLoading]         = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
@@ -44,7 +45,7 @@ export function LabForm({ mode, lab }: Props) {
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), location: location.trim(), capacity: parseInt(capacity), description: description.trim() || null, isActive }),
+        body: JSON.stringify({ name: name.trim(), location: location.trim(), capacity: parseInt(capacity), description: description.trim() || null, isActive, inactiveReason: isActive ? null : inactiveReason.trim() || null }),
       })
       const data = await res.json()
       if (!res.ok) { setServerError(data.error ?? 'Terjadi kesalahan saat menyimpan.'); return }
@@ -162,6 +163,23 @@ export function LabForm({ mode, lab }: Props) {
                 : <ToggleLeft  className="h-9 w-9 text-amber-600"   strokeWidth={1.5} />}
             </button>
           </div>
+
+          {!isActive && (
+            <div>
+              <label className={LABEL}>
+                Alasan Lab Nonaktif
+                <span className="ml-1 text-[10px] font-bold text-slate-400 normal-case tracking-normal">(disarankan)</span>
+              </label>
+              <textarea
+                rows={2}
+                value={inactiveReason}
+                onChange={(e) => setInactiveReason(e.target.value)}
+                maxLength={300}
+                placeholder="Contoh: Renovasi jaringan sampai 20 Juni 2026."
+                className={INPUT + ' resize-none'}
+              />
+            </div>
+          )}
 
           {/* Actions */}
           <div className="grid grid-cols-2 gap-2.5 pt-1 sm:gap-3">

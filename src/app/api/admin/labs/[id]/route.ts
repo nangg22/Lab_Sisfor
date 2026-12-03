@@ -11,9 +11,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
   if (u?.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { id } = await params
-  const { name, location, capacity, description, isActive } = await request.json()
+  const { name, location, capacity, description, isActive, inactiveReason } = await request.json()
 
-  await db.update(laboratories).set({ name, location, capacity, description: description ?? null, isActive }).where(eq(laboratories.id, id))
+  await db.update(laboratories).set({ name, location, capacity, description: description ?? null, isActive, inactiveReason: isActive ? null : (typeof inactiveReason === 'string' ? inactiveReason.trim() || null : null) }).where(eq(laboratories.id, id))
   return NextResponse.json({ success: true })
 }
 
@@ -24,9 +24,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (u?.role !== 'admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
   const { id } = await params
-  const { isActive } = await request.json()
+  const { isActive, inactiveReason } = await request.json()
 
-  await db.update(laboratories).set({ isActive }).where(eq(laboratories.id, id))
+  await db.update(laboratories).set({ isActive, inactiveReason: isActive ? null : (typeof inactiveReason === 'string' ? inactiveReason.trim() || null : null) }).where(eq(laboratories.id, id))
   return NextResponse.json({ success: true })
 }
 

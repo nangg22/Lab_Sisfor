@@ -233,6 +233,7 @@ export default async function DashboardPage() {
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm shrink-0" style={{ backgroundColor: '#D4952A' }} />Tunggu: {pendingCount}</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm shrink-0" style={{ backgroundColor: '#1F1A17' }} />Maint.: {blockedCount}</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm shrink-0" style={{ backgroundColor: '#78716C' }} />Batal: {cancelledCount}</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm shrink-0" style={{ backgroundColor: '#C43127' }} />Ditolak: {rejectedCount}</span>
           </div>
         </div>
       </div>

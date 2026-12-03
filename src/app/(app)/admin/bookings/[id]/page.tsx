@@ -7,6 +7,7 @@ import { eq, and, asc, inArray } from 'drizzle-orm'
 import { StatusBadge } from '@/components/ui/badge'
 import { formatDate, formatTime, formatDateTime } from '@/lib/utils'
 import { ApprovalActions } from './approval-actions'
+import { BookingEditForm } from './booking-edit-form'
 import { ReturnUnitsPanel } from './return-units-panel'
 import { hasPermission } from '@/lib/permissions'
 import { findEquipmentStockConflicts } from '@/lib/booking-conflicts'
@@ -28,6 +29,12 @@ export default async function AdminBookingDetailPage({ params }: Props) {
 
   if (!result[0]) notFound()
   const b = result[0]
+
+  const editableLaboratories = await db
+    .select({ id: laboratories.id, name: laboratories.name })
+    .from(laboratories)
+    .where(eq(laboratories.isActive, true))
+    .orderBy(laboratories.name)
 
   if (currentUser.role === 'aslab') {
     const [assignment] = await db.select({ id: laboratoryAssignments.id }).from(laboratoryAssignments).where(and(eq(laboratoryAssignments.userId, session.user.id), eq(laboratoryAssignments.laboratoryId, b.laboratoryId))).limit(1)
@@ -92,6 +99,16 @@ export default async function AdminBookingDetailPage({ params }: Props) {
           <StatusBadge status={b.status} className="text-xs px-3 py-1.5 self-start shrink-0" />
         </div>
       </div>
+
+      {b.status === 'PENDING' && hasPermission(currentUser.role, 'booking:approve') && (
+        <div className="flex justify-end">
+          <BookingEditForm
+            bookingId={b.id}
+            laboratories={editableLaboratories}
+            initial={{ laboratoryId: b.laboratoryId, bookingDate: b.bookingDate, startTime: b.startTime, endTime: b.endTime, purpose: b.purpose, participantCount: b.participantCount, notes: b.notes }}
+          />
+        </div>
+      )}
 
       {allocatedUnits.length > 0 && <div className="neo-card overflow-hidden"><div className="bg-amber-100 border-b border-slate-200 px-4 py-3"><h2 className="text-xs font-black uppercase tracking-wider text-slate-900">Alokasi Unit Fisik</h2></div><div className="divide-y divide-slate-100">{allocatedUnits.map((unit) => <div key={unit.id} className="flex items-center justify-between gap-3 px-4 py-3"><div><p className="text-xs font-black text-slate-900">{unit.unitCode} <span className="text-slate-500">· {unit.facilityName}</span></p>{unit.serialNumber && <p className="text-[11px] font-bold text-slate-500">Serial: {unit.serialNumber}</p>}</div><span className={`rounded-full border px-2 py-0.5 text-[10px] font-black ${unit.returnedAt ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-blue-300 bg-blue-50 text-blue-800'}`}>{unit.returnedAt ? 'Dikembalikan' : 'Sedang dialokasikan'}</span></div>)}</div></div>}
 

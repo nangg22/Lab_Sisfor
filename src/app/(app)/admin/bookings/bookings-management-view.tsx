@@ -33,6 +33,9 @@ interface Props {
   canApprove: boolean
   viewerRole: string
   pagination?: { currentPage: number; totalPages: number; totalCount: number }
+  statusCounts: Record<string, number>
+  laboratories: { id: string; name: string }[]
+  selectedLaboratoryId: string
 }
 
 const STATUS_FILTERS = [
@@ -58,6 +61,9 @@ export function BookingsManagementView({
   canApprove,
   viewerRole,
   pagination,
+  statusCounts,
+  laboratories,
+  selectedLaboratoryId,
 }: Props) {
   const router = useRouter()
   const [search,     setSearch]     = useState('')
@@ -80,8 +86,10 @@ export function BookingsManagementView({
     setSlideKey((k) => k + 1)
     prevIndexRef.current = nextIdx
 
-    if (value === 'ALL') router.push('/admin/bookings')
-    else router.push(`/admin/bookings?status=${value}`)
+    const query = new URLSearchParams()
+    if (value !== 'ALL') query.set('status', value)
+    if (selectedLaboratoryId) query.set('laboratoryId', selectedLaboratoryId)
+    router.push(`/admin/bookings${query.toString() ? `?${query}` : ''}`)
   }
 
   const filteredBookings = bookings.filter((b) => {
@@ -106,7 +114,7 @@ export function BookingsManagementView({
 
   const tabsWithBadge = STATUS_FILTERS.map((f) => ({
     ...f,
-    badge: f.value === 'PENDING' ? pendingCount : undefined,
+    badge: f.value === 'PENDING' ? (statusCounts[f.value] ?? pendingCount) : (statusCounts[f.value] ?? 0),
   }))
 
   return (
@@ -175,6 +183,20 @@ export function BookingsManagementView({
             icon={<ArrowDownUp style={{ width: 14, height: 14 }} />}
             size="sm"
             className="flex-1 sm:w-44"
+          />
+          <NeoSelect
+            value={selectedLaboratoryId || 'ALL'}
+            onChange={(value) => {
+              const query = new URLSearchParams()
+              if (activeValue !== 'ALL') query.set('status', activeValue)
+              if (value !== 'ALL') query.set('laboratoryId', value)
+              router.push(`/admin/bookings${query.toString() ? `?${query}` : ''}`)
+            }}
+            options={[{ value: 'ALL', label: 'Semua laboratorium' }, ...laboratories.map((lab) => ({ value: lab.id, label: lab.name }))]}
+            ariaLabel="Filter berdasarkan laboratorium"
+            icon={<FlaskConical style={{ width: 14, height: 14 }} />}
+            size="sm"
+            className="flex-1 sm:w-52"
           />
           {(search || dateFilter) && (
             <button onClick={handleResetFilters} className="neo-btn neo-btn-white px-3 py-2 text-xs font-black whitespace-nowrap">
@@ -317,7 +339,7 @@ export function BookingsManagementView({
           <div className="flex items-center gap-2">
             {pagination.currentPage > 1 && (
               <Link
-                href={`/admin/bookings?${currentFilter && currentFilter !== 'ALL' ? `status=${currentFilter}&` : ''}page=${pagination.currentPage - 1}`}
+                href={`/admin/bookings?${currentFilter && currentFilter !== 'ALL' ? `status=${currentFilter}&` : ''}${selectedLaboratoryId ? `laboratoryId=${selectedLaboratoryId}&` : ''}page=${pagination.currentPage - 1}`}
                 className="neo-btn neo-btn-white px-3 py-2 text-xs font-black"
               >
                 <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2.5} />Sebelumnya
@@ -337,7 +359,7 @@ export function BookingsManagementView({
                   ) : (
                     <Link
                       key={p}
-                      href={`/admin/bookings?${currentFilter && currentFilter !== 'ALL' ? `status=${currentFilter}&` : ''}page=${p}`}
+                      href={`/admin/bookings?${currentFilter && currentFilter !== 'ALL' ? `status=${currentFilter}&` : ''}${selectedLaboratoryId ? `laboratoryId=${selectedLaboratoryId}&` : ''}page=${p}`}
                       className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border-2 text-xs font-black transition-all ${
                         p === pagination.currentPage
                           ? 'border-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17]'
@@ -356,7 +378,7 @@ export function BookingsManagementView({
             </div>
             {pagination.currentPage < pagination.totalPages && (
               <Link
-                href={`/admin/bookings?${currentFilter && currentFilter !== 'ALL' ? `status=${currentFilter}&` : ''}page=${pagination.currentPage + 1}`}
+                href={`/admin/bookings?${currentFilter && currentFilter !== 'ALL' ? `status=${currentFilter}&` : ''}${selectedLaboratoryId ? `laboratoryId=${selectedLaboratoryId}&` : ''}page=${pagination.currentPage + 1}`}
                 className="neo-btn neo-btn-white px-3 py-2 text-xs font-black"
               >
                 Berikutnya<ChevronRight className="h-3.5 w-3.5" strokeWidth={2.5} />

@@ -50,6 +50,8 @@ export default async function SchedulePage({ searchParams }: Props) {
       purpose: bookings.purpose,
       status: bookings.status,
       userName: users.fullName,
+      userRole: users.role,
+      userInstitutionalId: users.institutionalId,
     })
     .from(bookings)
     .leftJoin(users, eq(bookings.userId, users.id))

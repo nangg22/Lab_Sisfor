@@ -57,6 +57,7 @@ export const laboratories = pgTable('laboratories', {
   location: varchar('location', { length: 255 }).notNull(),
   capacity: integer('capacity').notNull(),
   description: text('description'),
+  inactiveReason: text('inactive_reason'),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),

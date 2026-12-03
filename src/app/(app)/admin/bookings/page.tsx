@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/auth'
 import { db } from '@/db'
 import { bookings, laboratories, users, laboratoryAssignments } from '@/db/schema'
-import { eq, desc, inArray, count } from 'drizzle-orm'
+import { eq, desc, inArray, count, and, SQL } from 'drizzle-orm'
 import { BookingsManagementView } from './bookings-management-view'
 import { hasPermission } from '@/lib/permissions'
 
@@ -11,9 +11,9 @@ const PAGE_SIZE = 25
 export default async function AdminBookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; page?: string }>
+  searchParams: Promise<{ status?: string; page?: string; laboratoryId?: string }>
 }) {
-  const { status: filterStatus, page: pageParam } = await searchParams
+  const { status: filterStatus, page: pageParam, laboratoryId } = await searchParams
   const session = await auth()
   if (!session?.user) redirect('/auth/login')
 
@@ -37,11 +37,14 @@ export default async function AdminBookingsPage({
     : null
 
   // Base where condition
-  const whereClause = assignedLabIds
+  const scopeCondition = assignedLabIds
     ? (assignedLabIds.length > 0
         ? inArray(bookings.laboratoryId, assignedLabIds)
         : eq(bookings.id, '00000000-0000-0000-0000-000000000000')) // kosong → no results
     : undefined
+  const statusCondition = filterStatus && ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'BLOCKED'].includes(filterStatus) ? eq(bookings.status, filterStatus) : undefined
+  const labCondition = laboratoryId ? eq(bookings.laboratoryId, laboratoryId) : undefined
+  const whereClause = and(...([scopeCondition, statusCondition, labCondition].filter(Boolean) as SQL[]))
 
   // Total count untuk pagination
   const [countRow] = await db
@@ -77,27 +80,28 @@ export default async function AdminBookingsPage({
     .offset(offset)
 
   // Filter by status (client-side dari halaman yang sudah dipaginasi — cukup untuk 25 row)
-  const filtered = filterStatus && filterStatus !== 'ALL'
-    ? allBookings.filter((b) => b.status === filterStatus)
-    : allBookings
+  const filtered = allBookings
 
-  const pendingCount = await db
-    .select({ total: count() })
+  const statusRows = await db
+    .select({ status: bookings.status, total: count() })
     .from(bookings)
-    .where(whereClause)
-    .then(async () => {
-      const [r] = await db
-        .select({ total: count() })
-        .from(bookings)
-        .where(eq(bookings.status, 'PENDING'))
-      return r?.total ?? 0
-    })
+    .where(and(...([scopeCondition, labCondition].filter(Boolean) as SQL[])))
+    .groupBy(bookings.status)
+  const statusCounts = Object.fromEntries(statusRows.map((row) => [row.status, row.total]))
+  const laboratoriesForFilter = await db
+    .select({ id: laboratories.id, name: laboratories.name })
+    .from(laboratories)
+    .where(eq(laboratories.isActive, true))
+    .orderBy(laboratories.name)
 
   return (
     <BookingsManagementView
       bookings={filtered}
       currentFilter={filterStatus}
-      pendingCount={pendingCount}
+      pendingCount={statusCounts.PENDING ?? 0}
+      statusCounts={statusCounts}
+      laboratories={laboratoriesForFilter}
+      selectedLaboratoryId={laboratoryId ?? ''}
       canApprove={hasPermission(currentUser.role, 'booking:approve')}
       viewerRole={currentUser.role}
       pagination={{ currentPage: safePage, totalPages, totalCount }}

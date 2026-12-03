@@ -2,11 +2,12 @@ import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { laboratories, laboratoryFacilities, bookings } from '@/db/schema'
+import { users, laboratories, laboratoryFacilities, bookings } from '@/db/schema'
 import { eq, and, gte, lte } from 'drizzle-orm'
 import { formatDate, formatTime } from '@/lib/utils'
 import { MapPin, Users, Package, CalendarDays, ChevronRight, Plus, Monitor } from 'lucide-react'
 import { getJakartaCurrentMonthRange, formatJakartaCurrentMonth } from '@/lib/datetime'
+import { LabFacilitiesEditor } from '../../admin/labs/[id]/edit/lab-facilities-editor'
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -14,6 +15,9 @@ export default async function LabDetailPage({ params }: Props) {
   const { id } = await params
   const session = await auth()
   if (!session?.user) redirect('/auth/login')
+
+  const [currentUser] = await db.select({ role: users.role }).from(users).where(eq(users.id, session.user.id)).limit(1)
+  const isAdmin = currentUser?.role === 'admin'
 
   const [lab] = await db.select().from(laboratories).where(eq(laboratories.id, id)).limit(1)
   if (!lab) notFound()
@@ -64,7 +68,9 @@ export default async function LabDetailPage({ params }: Props) {
           </div>
 
           {/* Inventaris & Spesifikasi */}
-          {facilities.length > 0 && (
+          {isAdmin ? (
+            <LabFacilitiesEditor laboratoryId={lab.id} initialFacilities={facilities} />
+          ) : facilities.length > 0 && (
             <div className="neo-card overflow-hidden">
               <div className="bg-[#EFEAE0] border-b border-[#DDD5C7] px-4 py-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -153,20 +159,36 @@ export default async function LabDetailPage({ params }: Props) {
 
         {/* Sidebar */}
         <div className="space-y-4">
-          <div className="neo-card overflow-hidden">
-            <div className="bg-[#EFEAE0] border-b border-[#DDD5C7] px-4 py-3">
-              <h3 className="text-xs font-black uppercase tracking-wider text-[#1F1A17]">Ingin Meminjam?</h3>
+          {isAdmin ? (
+            <div className="neo-card overflow-hidden">
+              <div className="bg-[#1F4E3D] border-b-2 border-[#1F1A17] px-4 py-3">
+                <h3 className="text-xs font-black uppercase tracking-wider text-[#FCFBF8]">Kelola Laboratorium</h3>
+              </div>
+              <div className="p-4 space-y-2.5">
+                <p className="text-xs font-bold text-[#5C534E]">Kelola inventaris, detail ruangan, dan status jadwal laboratorium dari halaman ini.</p>
+                <a href="#inventaris-admin" className="neo-btn neo-btn-primary w-full py-2.5 text-xs font-black justify-center">
+                  <Plus className="h-4 w-4" strokeWidth={2.5} />Tambah Inventaris
+                </a>
+                <Link href={`/admin/labs/${lab.id}/edit`} className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-3 text-xs font-black rounded-xl border-2 border-[#1F1A17] bg-[#FBF0D9] text-[#1F1A17] hover:bg-[#D99B26] transition-colors shadow-[2px_2px_0px_0px_#1F1A17]">Edit Detail Lab</Link>
+                <Link href={`/schedule?lab=${lab.id}`} className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-3 text-xs font-black rounded-xl border-2 border-[#1F1A17] bg-[#EFEAE0] text-[#1F1A17] hover:bg-white transition-colors shadow-[2px_2px_0px_0px_#1F1A17]">Atur Status / Blokir Jadwal</Link>
+              </div>
             </div>
-            <div className="p-4 space-y-2.5">
-              <p className="text-xs font-bold text-[#5C534E]">Ajukan peminjaman ruangan lab atau peminjaman alat khusus (seperti komputer, TV, proyektor). Status akan diperbarui setelah Admin memproses permohonan.</p>
-              <Link href={`/bookings/new?lab=${lab.id}`} className="neo-btn neo-btn-primary w-full py-2.5 text-xs font-black justify-center">
-                <Plus className="h-4 w-4" strokeWidth={2.5} />Pinjam Ruangan Lab
-              </Link>
-              <Link href={`/bookings/new?lab=${lab.id}&type=EQUIPMENT`} className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-3 text-xs font-black rounded-xl border-2 border-[#1F1A17] bg-[#FBF0D9] text-[#1F1A17] hover:bg-[#D99B26] transition-colors shadow-[2px_2px_0px_0px_#1F1A17]">
-                <Monitor className="h-4 w-4" strokeWidth={2.5} />Pinjam Alat Khusus (PC, dll.)
-              </Link>
+          ) : (
+            <div className="neo-card overflow-hidden">
+              <div className="bg-[#EFEAE0] border-b border-[#DDD5C7] px-4 py-3">
+                <h3 className="text-xs font-black uppercase tracking-wider text-[#1F1A17]">Ingin Meminjam?</h3>
+              </div>
+              <div className="p-4 space-y-2.5">
+                <p className="text-xs font-bold text-[#5C534E]">Ajukan peminjaman ruangan lab atau peminjaman alat khusus (seperti komputer, TV, proyektor). Status akan diperbarui setelah Admin memproses permohonan.</p>
+                <Link href={`/bookings/new?lab=${lab.id}`} className="neo-btn neo-btn-primary w-full py-2.5 text-xs font-black justify-center">
+                  <Plus className="h-4 w-4" strokeWidth={2.5} />Pinjam Ruangan Lab
+                </Link>
+                <Link href={`/bookings/new?lab=${lab.id}&type=EQUIPMENT`} className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-3 text-xs font-black rounded-xl border-2 border-[#1F1A17] bg-[#FBF0D9] text-[#1F1A17] hover:bg-[#D99B26] transition-colors shadow-[2px_2px_0px_0px_#1F1A17]">
+                  <Monitor className="h-4 w-4" strokeWidth={2.5} />Pinjam Alat Khusus (PC, dll.)
+                </Link>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="neo-card p-4 space-y-2">
             <p className="text-xs font-black text-[#1F1A17] uppercase tracking-wide">Informasi</p>
