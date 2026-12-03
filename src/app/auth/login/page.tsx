@@ -8,7 +8,7 @@ import {
   LogIn, Eye, EyeOff,
   Mail, Lock, ShieldCheck,
 } from 'lucide-react'
-import Grainient from '@/components/ui/Grainient.jsx'
+import { Grainient } from '@/components/ui/Grainient.jsx'
 import { AuthBanner, AuthToast, type AuthFeedbackVariant } from '@/components/auth/auth-feedback'
 
 const BG_COLORS = ['#160308', '#5C1624', '#8B3040', '#C89098', '#F6F1E7']

@@ -364,4 +364,7 @@ const Grainient = ({
   );
 };
 
+// Keep both export styles so TypeScript and legacy consumers resolve the
+// component consistently in local and Vercel builds.
+export { Grainient };
 export default Grainient;

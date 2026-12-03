@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { CalendarDays, Clock, ShieldCheck, ArrowRight } from 'lucide-react'
-import Grainient from '@/components/ui/Grainient.jsx'
+import { Grainient } from '@/components/ui/Grainient.jsx'
 
 /* Broken White dominant → warm Maroon — no black */
 const BG = ['#F6F1E7', '#EFE2D6', '#B85A6B', '#6B1C2B']
