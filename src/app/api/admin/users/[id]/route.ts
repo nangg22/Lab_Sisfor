@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { users, auditLogs, notifications } from '@/db/schema'
-import { eq } from 'drizzle-orm'
+import { users, auditLogs, notifications, bookings } from '@/db/schema'
+import { and, eq, inArray, sql } from 'drizzle-orm'
+import { randomUUID } from 'node:crypto'
+import bcrypt from 'bcryptjs'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -97,5 +100,99 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   return NextResponse.json(updated)
+}
+
+// DELETE /api/admin/users/[id]
+// Retains relational history by anonymising and deactivating the account.
+export async function DELETE(_request: Request, { params }: Params) {
+  const session = await auth()
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const [currentUser] = await db
+    .select({ role: users.role, isActive: users.isActive })
+    .from(users)
+    .where(eq(users.id, session.user.id))
+    .limit(1)
+
+  if (currentUser?.role !== 'admin' || !currentUser.isActive) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
+  const { id: targetUserId } = await params
+  if (targetUserId === session.user.id) {
+    return NextResponse.json(
+      { error: 'Anda tidak dapat menghapus akun Anda sendiri yang sedang digunakan.' },
+      { status: 409 },
+    )
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const [target] = await tx
+        .select({ id: users.id, fullName: users.fullName, email: users.email, institutionalId: users.institutionalId, role: users.role, isActive: users.isActive, verificationStatus: users.verificationStatus })
+        .from(users)
+        .where(eq(users.id, targetUserId))
+        .for('update')
+        .limit(1)
+
+      if (!target) return { kind: 'not-found' as const }
+      if (target.verificationStatus === 'DELETED') return { kind: 'already-deleted' as const }
+
+      if (target.role === 'admin') {
+        const [{ count }] = await tx
+          .select({ count: sql<number>`count(*)` })
+          .from(users)
+          .where(and(eq(users.role, 'admin'), eq(users.isActive, true)))
+        if (Number(count) <= 1) return { kind: 'last-admin' as const }
+      }
+
+      const activeStatuses = ['PENDING', 'APPROVED', 'IN_USE', 'BLOCKED']
+      const [activeBooking] = await tx
+        .select({ id: bookings.id, status: bookings.status })
+        .from(bookings)
+        .where(and(eq(bookings.userId, targetUserId), inArray(bookings.status, activeStatuses)))
+        .limit(1)
+
+      if (activeBooking) return { kind: 'active-booking' as const }
+
+      const deletedEmail = `deleted+${targetUserId}@invalid.local`
+      const passwordHash = await bcrypt.hash(randomUUID(), 12)
+      await tx.update(users).set({
+        fullName: 'Akun Dihapus',
+        institutionalId: null,
+        email: deletedEmail,
+        passwordHash,
+        isActive: false,
+        verificationStatus: 'DELETED',
+        updatedAt: new Date(),
+      }).where(eq(users.id, targetUserId))
+
+      await tx.insert(auditLogs).values({
+        actorUserId: session.user.id,
+        action: 'USER_DELETED',
+        targetType: 'USER',
+        targetId: targetUserId,
+        reason: 'Akun dihapus oleh admin (soft-delete dan anonimisasi)',
+        metadata: { previousName: target.fullName, previousEmail: target.email, previousRole: target.role },
+      })
+
+      return { kind: 'deleted' as const }
+    })
+
+    if (result.kind === 'not-found') return NextResponse.json({ error: 'User tidak ditemukan' }, { status: 404 })
+    if (result.kind === 'already-deleted') return NextResponse.json({ error: 'Akun pengguna sudah dihapus.' }, { status: 409 })
+    if (result.kind === 'last-admin') return NextResponse.json({ error: 'Tidak dapat menghapus satu-satunya akun Admin yang tersisa.' }, { status: 409 })
+    if (result.kind === 'active-booking') return NextResponse.json({ error: 'Akun masih memiliki pengajuan atau peminjaman aktif. Batalkan atau selesaikan booking terlebih dahulu.' }, { status: 409 })
+
+    revalidatePath('/admin/users')
+    revalidatePath('/pengguna')
+    revalidatePath('/dashboard')
+    return NextResponse.json({ success: true, message: 'Akun pengguna berhasil dihapus.' })
+  } catch (error) {
+    console.error('[DELETE /api/admin/users/:id]', error)
+    return NextResponse.json({ error: 'Gagal menghapus akun pengguna.' }, { status: 500 })
+  }
 }
 

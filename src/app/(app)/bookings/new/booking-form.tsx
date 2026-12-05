@@ -83,7 +83,6 @@ export function BookingForm({
   const [participantCount, setParticipantCount] = useState('')
   const [notes, setNotes]                     = useState('')
   const [errors, setErrors]                   = useState<Record<string, string>>({})
-  const [errorKey, setErrorKey]               = useState(0) // shake re-trigger
   const [loading, setLoading]                 = useState(false)
   const [serverError, setServerError]         = useState<string | null>(null)
   const [conflictMessage, setConflictMessage] = useState<string | null>(null)
@@ -293,7 +292,6 @@ export function BookingForm({
     }
     setErrors(e)
     const hasBlockingErrors = Object.entries(e).filter(([k, v]) => !(k === 'participantCount' && v.startsWith('⚠️'))).length > 0
-    if (hasBlockingErrors) setErrorKey((k) => k + 1)
     return !hasBlockingErrors
   }
 
@@ -326,7 +324,6 @@ export function BookingForm({
         setConflictMessage(data.details ? `${data.error ?? 'Ketersediaan tidak mencukupi.'} ${data.details}` : (data.error ?? 'Slot yang dipilih sudah bentrok dengan jadwal lain.'))
       } else {
         setServerError(data.error ?? 'Terjadi kesalahan sistem.')
-        setErrorKey((k) => k + 1)
       }
       setLoading(false)
       return

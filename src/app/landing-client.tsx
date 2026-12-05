@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { CalendarDays, Clock, ShieldCheck, ArrowRight } from 'lucide-react'
 import { Grainient } from '@/components/ui/Grainient.jsx'
 
@@ -141,9 +142,12 @@ export function LandingClient() {
                   boxShadow: '0 6px 18px -6px rgba(92,22,36,0.25)',
                 }}
               >
-                <img
+                <Image
                   src="/logo-sisfor.svg"
                   alt="Logo SISFOR UISI"
+                  width={72}
+                  height={72}
+                  priority
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                   draggable={false}
                 />

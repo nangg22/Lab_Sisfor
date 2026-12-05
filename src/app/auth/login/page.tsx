@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { signIn } from 'next-auth/react'
 import Link from 'next/link'
+import Image from 'next/image'
 import {
   LogIn, Eye, EyeOff,
   Mail, Lock, ShieldCheck,
@@ -199,7 +200,7 @@ export default function LoginPage() {
         {/* Branding */}
         <div className="flex flex-col items-center gap-3 text-center">
           <div style={{ width: 68, height: 68, backgroundColor: '#F6F1E7', border: '3px solid #1F1A17', boxShadow: '3px 3px 0 0 #1F1A17', borderRadius: 18, padding: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <img src="/logo-sisfor.svg" alt="Logo SISFOR UISI" style={{ width: '100%', height: '100%', objectFit: 'contain' }} draggable={false} />
+            <Image src="/logo-sisfor.svg" alt="Logo SISFOR UISI" width={68} height={68} priority style={{ width: '100%', height: '100%', objectFit: 'contain' }} draggable={false} />
           </div>
           <div>
             <h1 className="font-black tracking-tight leading-none" style={{ fontSize: 'clamp(1.6rem, 4vw, 2rem)', color: '#F6F1E7', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>

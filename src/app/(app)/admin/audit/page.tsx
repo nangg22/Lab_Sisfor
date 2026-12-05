@@ -10,6 +10,7 @@ const ACTION_LABELS: Record<string, string> = {
   USER_VERIFICATION_REJECTED: 'Verifikasi akun ditolak',
   USER_ROLE_CHANGED: 'Role pengguna diubah',
   USER_STATUS_CHANGED: 'Status akun diubah',
+  USER_DELETED: 'Akun pengguna dihapus',
   BOOKING_APPROVED: 'Pengajuan disetujui',
   BOOKING_REJECTED: 'Pengajuan ditolak',
   BOOKING_CREATED: 'Pengajuan dibuat',

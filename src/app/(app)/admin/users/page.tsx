@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/auth'
 import { db } from '@/db'
 import { users, bookings } from '@/db/schema'
-import { eq, count } from 'drizzle-orm'
+import { eq, ne, count } from 'drizzle-orm'
 import { UserManagementTable } from './user-management-table'
 import { AddUserButton } from './add-user-button'
 import { Users, GraduationCap, Briefcase, ShieldCheck } from 'lucide-react'
@@ -26,6 +26,7 @@ export default async function AdminUsersPage() {
       createdAt: users.createdAt,
     })
     .from(users)
+    .where(ne(users.verificationStatus, 'DELETED'))
     .orderBy(users.createdAt)
 
   const bookingCounts = await db.select({ userId: bookings.userId, total: count() }).from(bookings).groupBy(bookings.userId)
