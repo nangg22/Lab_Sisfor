@@ -3,11 +3,15 @@ import { and, eq } from 'drizzle-orm'
 import { auth } from '@/auth'
 import { db } from '@/db'
 import { facilityUnits, laboratoryFacilities, users } from '@/db/schema'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 const STATUSES = new Set(['available', 'borrowed', 'maintenance', 'retired'])
 const CONDITIONS = new Set(['baik', 'rusak_ringan', 'rusak_berat'])
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string; facilityId: string; unitId: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const [user] = await db.select({ role: users.role, isActive: users.isActive }).from(users).where(eq(users.id, session.user.id)).limit(1)

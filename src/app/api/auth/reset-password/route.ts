@@ -5,9 +5,13 @@ import { eq } from 'drizzle-orm'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 export async function POST(request: Request) {
-  const rate = rateLimitRequest(request, 'password-reset-submit', RATE_LIMITS.passwordResetSubmit)
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
+  const rate = await rateLimitRequest(request, 'password-reset-submit', RATE_LIMITS.passwordResetSubmit)
   if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak percobaan reset kata sandi. Silakan coba lagi nanti.')
 
   try {

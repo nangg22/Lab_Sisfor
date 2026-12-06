@@ -6,9 +6,13 @@ import { eq, and } from 'drizzle-orm'
 import { validateBookingTiming } from '@/lib/booking-rules'
 import { getJakartaToday } from '@/lib/datetime'
 import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 // POST /api/admin/labs/block — Blokir jadwal lab oleh Admin
 export async function POST(request: Request) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -22,7 +26,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Hanya Admin yang dapat memblokir jadwal lab.' }, { status: 403 })
   }
 
-  const rate = rateLimitRequest(request, 'admin-lab-block', RATE_LIMITS.labBlock, session.user.id)
+  const rate = await rateLimitRequest(request, 'admin-lab-block', RATE_LIMITS.labBlock, session.user.id)
   if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak pemblokiran jadwal. Silakan coba lagi nanti.')
 
   try {

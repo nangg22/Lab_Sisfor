@@ -6,6 +6,7 @@ import { users, auditLogs, notifications, bookings } from '@/db/schema'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcryptjs'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -13,6 +14,9 @@ interface Params {
 
 // PATCH /api/admin/users/[id] — update role or isActive
 export async function PATCH(request: Request, { params }: Params) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -104,7 +108,10 @@ export async function PATCH(request: Request, { params }: Params) {
 
 // DELETE /api/admin/users/[id]
 // Retains relational history by anonymising and deactivating the account.
-export async function DELETE(_request: Request, { params }: Params) {
+export async function DELETE(request: Request, { params }: Params) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -157,7 +164,8 @@ export async function DELETE(_request: Request, { params }: Params) {
 
       if (activeBooking) return { kind: 'active-booking' as const }
 
-      const deletedEmail = `deleted+${targetUserId}@invalid.local`
+      // Use random UUID for deleted email to prevent correlation
+      const deletedEmail = `deleted+${randomUUID()}@invalid.local`
       const passwordHash = await bcrypt.hash(randomUUID(), 12)
       await tx.update(users).set({
         fullName: 'Akun Dihapus',

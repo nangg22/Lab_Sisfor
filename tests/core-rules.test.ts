@@ -4,7 +4,7 @@ import { findEquipmentStockConflicts } from '@/lib/booking-conflicts'
 import { allocateFacilityUnits } from '@/lib/facility-unit-allocation'
 import { hasPermission } from '@/lib/permissions'
 import { isTrustedMutationOrigin } from '@/lib/origin'
-import { rateLimit } from '@/lib/rate-limit'
+import { rateLimitMemory } from '@/lib/rate-limit'
 import { statusAfterReturn } from '@/lib/facility-unit-lifecycle'
 
 describe('aturan waktu WIB', () => {
@@ -51,11 +51,11 @@ describe('permission, rate limit, dan origin guard', () => {
   })
   it('membatasi request setelah limit tercapai', () => {
     const policy = { limit: 2, windowMs: 60_000 }
-    expect(rateLimit(`test-${Date.now()}-rate`, policy).allowed).toBe(true)
+    expect(rateLimitMemory(`test-${Date.now()}-rate`, policy).allowed).toBe(true)
     const key = `test-${Date.now()}-rate-2`
-    expect(rateLimit(key, policy).allowed).toBe(true)
-    expect(rateLimit(key, policy).allowed).toBe(true)
-    expect(rateLimit(key, policy).allowed).toBe(false)
+    expect(rateLimitMemory(key, policy).allowed).toBe(true)
+    expect(rateLimitMemory(key, policy).allowed).toBe(true)
+    expect(rateLimitMemory(key, policy).allowed).toBe(false)
   })
   it('hanya menerima origin yang sama dengan host', () => {
     expect(isTrustedMutationOrigin(new Request('https://sip-lab.test/api/bookings', { method: 'POST', headers: { host: 'sip-lab.test', origin: 'https://sip-lab.test' } }))).toBe(true)
