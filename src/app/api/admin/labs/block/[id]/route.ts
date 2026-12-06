@@ -4,6 +4,7 @@ import { db } from '@/db'
 import { bookings, users } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -11,6 +12,9 @@ interface Params {
 
 // DELETE /api/admin/labs/block/[id] — Membuka kembali slot lab yang diblokir
 export async function DELETE(request: Request, { params }: Params) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -24,7 +28,7 @@ export async function DELETE(request: Request, { params }: Params) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
 
-  const rate = rateLimitRequest(request, 'admin-lab-block', RATE_LIMITS.labBlock, session.user.id)
+  const rate = await rateLimitRequest(request, 'admin-lab-block', RATE_LIMITS.labBlock, session.user.id)
   if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak perubahan pemblokiran jadwal. Silakan coba lagi nanti.')
 
   const { id } = await params

@@ -15,12 +15,16 @@ import {
 import { hasPermission } from '@/lib/permissions'
 import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
 import { statusAfterReturn } from '@/lib/facility-unit-lifecycle'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 const CONDITIONS = new Set(['baik', 'rusak_ringan', 'rusak_berat'])
 
 type ReturnItem = { allocationId: string; conditionAfter: string; returnNotes?: string | null }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -33,7 +37,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Anda tidak memiliki kewenangan menerima pengembalian.' }, { status: 403 })
   }
 
-  const rate = rateLimitRequest(request, 'admin-booking-return', RATE_LIMITS.adminReturn, session.user.id)
+  const rate = await rateLimitRequest(request, 'admin-booking-return', RATE_LIMITS.adminReturn, session.user.id)
   if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak proses pengembalian dari akun ini. Silakan coba lagi nanti.')
 
   const { id } = await params

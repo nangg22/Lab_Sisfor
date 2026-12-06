@@ -27,7 +27,6 @@ export function FilterTabBar({ tabs, activeValue, onTabChange, className = '' }:
   const containerRef  = useRef<HTMLDivElement>(null)
   const tabRefs       = useRef<Map<string, HTMLButtonElement>>(new Map())
   const [pillStyle, setPillStyle] = useState({ left: 0, width: 0 })
-  const [mounted, setMounted] = useState(false)
 
   // Measure and position the pill under the active tab
   const measureActive = useCallback(() => {
@@ -47,7 +46,6 @@ export function FilterTabBar({ tabs, activeValue, onTabChange, className = '' }:
   // Run after paint so dimensions are stable
   useLayoutEffect(() => {
     measureActive()
-    setMounted(true)
   }, [measureActive])
 
   // Re-measure on resize
@@ -73,7 +71,7 @@ export function FilterTabBar({ tabs, activeValue, onTabChange, className = '' }:
           left:  pillStyle.left,
           width: pillStyle.width,
           boxShadow: '2px 2px 0px 0px #1F1A17',
-          transition: mounted
+          transition: pillStyle.width > 0
             ? 'left 220ms cubic-bezier(0.22,1,0.36,1), width 220ms cubic-bezier(0.22,1,0.36,1)'
             : 'none',
         }}

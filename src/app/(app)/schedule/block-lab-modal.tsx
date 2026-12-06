@@ -35,7 +35,6 @@ function BlockModalContent({
   error,
   onClose,
   onSubmit,
-  firstInputRef,
   closing,
 }: {
   labs: LabItem[]
@@ -53,7 +52,6 @@ function BlockModalContent({
   error: string | null
   onClose: () => void
   onSubmit: (e: React.FormEvent) => void
-  firstInputRef: React.RefObject<HTMLSelectElement | null>
   closing: boolean
 }) {
   return (
@@ -574,7 +572,6 @@ export function BlockLabModal({ labs, defaultDate }: Props) {
           error={error}
           onClose={handleClose}
           onSubmit={handleSubmit}
-          firstInputRef={firstInputRef}
           closing={closing}
         />,
         document.body,

@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import { db } from '@/db'
 import { notifications } from '@/db/schema'
 import { eq, desc } from 'drizzle-orm'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 // GET /api/notifications — Ambil daftar notifikasi pengguna
 export async function GET() {
@@ -33,7 +34,10 @@ export async function GET() {
 }
 
 // PATCH /api/notifications — Tandai semua notifikasi sudah dibaca
-export async function PATCH() {
+export async function PATCH(request: Request) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 

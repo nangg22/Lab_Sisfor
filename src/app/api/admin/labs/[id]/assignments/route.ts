@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import { db } from '@/db'
 import { users, laboratoryAssignments } from '@/db/schema'
 import { eq, and } from 'drizzle-orm'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 // GET — daftar aslab yang ditugaskan ke lab ini
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -31,6 +32,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
 // POST — assign aslab baru ke lab
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -71,6 +75,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
 // DELETE — hapus assignment
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 

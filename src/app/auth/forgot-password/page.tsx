@@ -3,7 +3,8 @@
 import '../auth.css'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { FlaskConical, Mail, ArrowLeft, CheckCircle2, Send } from 'lucide-react'
+import Image from 'next/image'
+import { Mail, ArrowLeft, CheckCircle2, Send } from 'lucide-react'
 import { AuthBanner, AuthToast, type AuthFeedbackVariant } from '@/components/auth/auth-feedback'
 
 interface FeedbackState {
@@ -91,7 +92,7 @@ export default function ForgotPasswordPage() {
         {/* Logo */}
         <div className="auth-logo">
           <div className="auth-logo-icon" aria-hidden="true">
-            <img src="/logo-sisfor.svg" alt="Logo SISFOR UISI" className="w-full h-full object-contain select-none" />
+            <Image src="/logo-sisfor.svg" alt="Logo SISFOR UISI" width={60} height={60} priority className="h-full w-full object-contain select-none" />
           </div>
           <div style={{ textAlign: 'center' }}>
             <p className="auth-logo-title">SIP-Lab Sisfor</p>

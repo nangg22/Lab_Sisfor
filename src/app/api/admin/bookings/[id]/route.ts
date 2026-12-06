@@ -8,10 +8,14 @@ import { validateBookingTiming } from '@/lib/booking-rules'
 import { getJakartaToday } from '@/lib/datetime'
 import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
 import { findEquipmentStockConflicts } from '@/lib/booking-conflicts'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 interface Params { params: Promise<{ id: string }> }
 
 export async function PATCH(request: Request, { params }: Params) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -20,7 +24,7 @@ export async function PATCH(request: Request, { params }: Params) {
     return NextResponse.json({ error: 'Anda tidak memiliki kewenangan mengubah pengajuan.' }, { status: 403 })
   }
 
-  const rate = rateLimitRequest(request, 'admin-booking-edit', RATE_LIMITS.adminDecision, session.user.id)
+  const rate = await rateLimitRequest(request, 'admin-booking-edit', RATE_LIMITS.adminDecision, session.user.id)
   if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak perubahan pengajuan. Silakan coba lagi nanti.')
 
   const { id } = await params

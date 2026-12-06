@@ -455,7 +455,36 @@ body {
   color: var(--clr-ink);
   background-color: var(--clr-canvas);  /* #E6DEC8 — Warm Parchment */
   min-height: 100vh;
+  min-height: 100dvh;
   text-wrap: pretty;
+}
+
+/* Keep taps responsive without overriding schedule drag selection. */
+button:not(.touch-none),
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+.perf-contain {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
+.grainient-container {
+  contain: layout paint;
+}
+
+.grainient-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 768px) {
+  .grainient-container { contain: strict; }
 }
 
 .skip-link {
@@ -489,9 +518,7 @@ body {
   border: 2px solid var(--clr-ink);
   border-radius: 1rem;
   box-shadow: 3px 3px 0px 0px var(--clr-ink);
-  transition:
-    box-shadow  var(--dur-hover) var(--ease-snappy),
-    transform   var(--dur-hover) var(--ease-snappy);
+  transition: transform var(--dur-hover) var(--ease-snappy);
 }
 .neo-card:hover {
   box-shadow: 5px 5px 0px 0px var(--clr-ink);
@@ -555,10 +582,7 @@ body {
   border-radius: 0.75rem;
   box-shadow: 2px 2px 0px 0px var(--clr-ink);
   /* Snappy mechanical press physics */
-  transition:
-    transform     var(--dur-press)  var(--ease-snappy),
-    box-shadow    var(--dur-press)  var(--ease-snappy),
-    background-color var(--dur-hover) ease;
+  transition: transform var(--dur-press) var(--ease-snappy);
 }
 .neo-btn:hover:not(:disabled) {
   transform: translate(-1px, -1px);

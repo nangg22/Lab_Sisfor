@@ -7,12 +7,16 @@ import { validateBookingTiming } from '@/lib/booking-rules'
 import { getJakartaToday } from '@/lib/datetime'
 import { findEquipmentStockConflicts, formatEquipmentConflict } from '@/lib/booking-conflicts'
 import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 export async function POST(request: Request) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const rate = rateLimitRequest(request, 'booking-create', RATE_LIMITS.bookingCreate, session.user.id)
+  const rate = await rateLimitRequest(request, 'booking-create', RATE_LIMITS.bookingCreate, session.user.id)
   if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak pengajuan booking dalam waktu singkat. Silakan coba lagi nanti.')
 
   // Verifikasi ulang isActive ke DB (JWT mungkin sudah stale)

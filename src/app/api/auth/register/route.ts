@@ -6,9 +6,13 @@ import bcrypt from 'bcryptjs'
 import { db } from '@/db'
 import { notifications, users } from '@/db/schema'
 import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 export async function POST(request: Request) {
-  const rate = rateLimitRequest(request, 'register', RATE_LIMITS.register)
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
+  const rate = await rateLimitRequest(request, 'register', RATE_LIMITS.register)
   if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak percobaan pendaftaran. Silakan coba lagi nanti.')
 
   try {
