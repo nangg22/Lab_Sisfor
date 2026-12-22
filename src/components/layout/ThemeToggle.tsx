@@ -1,26 +1,32 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { Sun, Moon } from 'lucide-react'
 
-export function ThemeToggle() {
-  const [isDark, setIsDark] = useState(false)
-  const [mounted, setMounted] = useState(false)
+function subscribeTheme(callback: () => void) {
+  const observer = new MutationObserver(callback)
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class'],
+  })
+  return () => observer.disconnect()
+}
 
-  useEffect(() => {
-    setMounted(true)
-    // Read current state from DOM (set by ThemeProvider)
-    setIsDark(document.documentElement.classList.contains('dark'))
-  }, [])
+const getDarkSnapshot = () => document.documentElement.classList.contains('dark')
+const getServerSnapshot = () => false
+const subscribeNoop = () => () => {}
+const getMountedSnapshot = () => true
+
+export function ThemeToggle() {
+  const isDark = useSyncExternalStore(subscribeTheme, getDarkSnapshot, getServerSnapshot)
+  const mounted = useSyncExternalStore(subscribeNoop, getMountedSnapshot, getServerSnapshot)
 
   function toggle() {
     const next = !isDark
     document.documentElement.classList.toggle('dark', next)
     localStorage.setItem('theme', next ? 'dark' : 'light')
-    setIsDark(next)
   }
 
-  // Avoid hydration mismatch — render neutral until mounted
   if (!mounted) {
     return (
       <button
@@ -44,9 +50,7 @@ export function ThemeToggle() {
           : 'bg-white/70 border-[#1F1A17]/20 text-[#574E48] hover:bg-white hover:border-[#1F1A17]/40',
       ].join(' ')}
     >
-      {isDark
-        ? <Sun  className="h-4 w-4" strokeWidth={2.5} />
-        : <Moon className="h-4 w-4" strokeWidth={2}   />}
+      {isDark ? <Sun className="h-4 w-4" strokeWidth={2.5} /> : <Moon className="h-4 w-4" strokeWidth={2} />}
     </button>
   )
 }

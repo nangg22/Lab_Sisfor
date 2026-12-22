@@ -132,8 +132,6 @@ function isDateInRange(date: Date, endDate: string | null): boolean {
 }
 
 function checkRecurringMatch(schedule: RecurringSchedule, bookingDate: Date): boolean {
-  const dateStr = bookingDate.toISOString().split('T')[0]
-
   // Cek apakah tanggal dalam rentang berakhir
   if (!isDateInRange(bookingDate, schedule.endDate)) {
     return false

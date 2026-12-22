@@ -144,7 +144,7 @@ export async function POST(request: Request) {
       )
 
     const recurringConflict = checkRecurringConflict(
-      recurringSchedules as any,
+      recurringSchedules as Parameters<typeof checkRecurringConflict>[0],
       bookingDate,
       startTime,
       endTime

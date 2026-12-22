@@ -9,7 +9,20 @@ import { formatDate, formatTime, formatDateTime } from '@/lib/utils'
 const ALLOWED_FORMATS = ['csv', 'xlsx', 'pdf'] as const
 type ExportFormat = typeof ALLOWED_FORMATS[number]
 
-async function generateCSV(bookingsData: any[]) {
+interface ExportRow {
+  id: string
+  userName: string | null
+  userRole: string | null
+  labName: string | null
+  bookingDate: string
+  startTime: string | null
+  endTime: string | null
+  purpose: string
+  status: string
+  createdAt: Date
+}
+
+async function generateCSV(bookingsData: ExportRow[]) {
   const headers = [
     'ID Booking',
     'Nama Peminjam',
@@ -43,7 +56,7 @@ async function generateCSV(bookingsData: any[]) {
   return '﻿' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n')
 }
 
-async function generateXLSX(bookingsData: any[]) {
+async function generateXLSX(bookingsData: ExportRow[]) {
   // Dynamic import to avoid bundling issues
   const ExcelJS = (await import('exceljs')).default
 
@@ -100,7 +113,7 @@ async function generateXLSX(bookingsData: any[]) {
   return Buffer.from(buffer)
 }
 
-async function generatePDF(bookingsData: any[]) {
+async function generatePDF(bookingsData: ExportRow[]) {
   // Dynamic import to avoid bundling issues
   const { PDFDocument, rgb, StandardFonts } = await import('pdf-lib')
 

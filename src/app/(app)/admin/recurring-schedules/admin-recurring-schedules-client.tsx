@@ -21,13 +21,15 @@ interface Lab {
   name: string
 }
 
+type RepeatType = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'SEMESTER'
+
 interface RecurringSchedule {
   id: string
   laboratoryId: string
   dayOfWeek: number | null
   startTime: string
   endTime: string
-  repeatType: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'SEMESTER'
+  repeatType: RepeatType
   endDate: string | null
   isActive: boolean
   createdAt: string
@@ -91,7 +93,13 @@ export function AdminRecurringSchedulesClient({ labs: initialLabs }: Props) {
   }, [selectedLabId])
 
   useEffect(() => {
-    fetchSchedules()
+    let cancelled = false
+    async function load() {
+      if (cancelled) return
+      await fetchSchedules()
+    }
+    load()
+    return () => { cancelled = true }
   }, [fetchSchedules])
 
   // Reset form
@@ -418,7 +426,7 @@ export function AdminRecurringSchedulesClient({ labs: initialLabs }: Props) {
                 <label className="block text-xs font-bold mb-1.5 text-[#1F1A17]">Pola Ulang</label>
                 <select
                   value={formData.repeatType}
-                  onChange={(e) => setFormData(prev => ({ ...prev, repeatType: e.target.value as any }))}
+                  onChange={(e) => setFormData(prev => ({ ...prev, repeatType: e.target.value as RepeatType }))}
                   className="w-full rounded-lg border-2 border-[#1F1A17] bg-white px-3 py-2 text-sm font-bold text-[#1F1A17] shadow-[2px_2px_0px_0px_#1F1A17] focus:outline-none focus:ring-2 focus:ring-[#D4952A]"
                 >
                   {REPEAT_TYPES.map((t) => (
@@ -564,7 +572,7 @@ export function AdminRecurringSchedulesClient({ labs: initialLabs }: Props) {
             </div>
             <div className="p-5 space-y-3">
               <p className="text-sm font-bold text-[#1F1A17]">
-                Hapus jadwal <span className="font-black">"{formatSchedule(confirmDelete)}"</span>?
+                Hapus jadwal <span className="font-black">&quot;{formatSchedule(confirmDelete)}&quot;</span>?
               </p>
               <div className="flex justify-end gap-2.5">
                 <button

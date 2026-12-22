@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { BlockLabModal } from './block-lab-modal'
+import { NeoModal } from '@/components/ui/neo-modal'
 import { NeoSelect } from '@/components/ui/neo-select'
 import {
   Calendar as CalendarIcon,
@@ -74,6 +75,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
     labLocation: string
   } | null>(null)
   const [dragSelection, setDragSelection] = useState<{ labId: string; startHour: number; endHour: number } | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const eventDialogRef = useRef<HTMLDivElement>(null)
   const eventCloseRef = useRef<HTMLButtonElement>(null)
   const eventTriggerRef = useRef<HTMLElement | null>(null)
@@ -148,6 +150,22 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
     if (selectionHasConflict(dragSelection.labId, first, last)) return
     router.push(`/bookings/new?lab=${dragSelection.labId}&date=${selectedDate}&start=${first.toString().padStart(2, '0')}:00&end=${(last + 1).toString().padStart(2, '0')}:00`)
     setDragSelection(null)
+  }
+
+  async function executeUnblock() {
+    if (!activeEvent?.booking.id) return
+    try {
+      const res = await fetch(`/api/admin/labs/block/${activeEvent.booking.id}`, { method: 'DELETE' })
+      if (res.ok) {
+        setActiveEvent(null)
+        router.refresh()
+        setConfirmOpen(false)
+      } else {
+        setConfirmOpen(false)
+      }
+    } catch {
+      setConfirmOpen(false)
+    }
   }
 
   useEffect(() => {
@@ -623,17 +641,7 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
               {isAdmin && activeEvent.booking.status === 'BLOCKED' && (
                 <div className="pt-2">
                   <button
-                    onClick={async () => {
-                      if (confirm('Buka kembali slot pemblokiran jadwal laboratorium ini?')) {
-                        const res = await fetch(`/api/admin/labs/block/${activeEvent.booking.id}`, {
-                          method: 'DELETE',
-                        })
-                        if (res.ok) {
-                          setActiveEvent(null)
-                          router.refresh()
-                        }
-                      }
-                    }}
+                    onClick={() => setConfirmOpen(true)}
                     className="w-full neo-btn bg-[#C83228] text-white py-2 text-xs font-black"
                   >
                     Buka Blokir Jadwal Ini
@@ -643,6 +651,20 @@ export function ScheduleMatrixView({ labs, bookings, selectedDate, isAdmin }: Pr
             </div>
           </div>
         </div>
+      )}
+
+      {/* Unblock Confirmation Modal */}
+      {confirmOpen && (
+        <NeoModal
+          isOpen={confirmOpen}
+          onClose={() => setConfirmOpen(false)}
+          onConfirm={executeUnblock}
+          title="Buka Blokir Jadwal?"
+          description="Apakah Anda yakin ingin membuka kembali slot pemblokiran jadwal laboratorium ini? Slot akan tersedia untuk peminjaman ulang."
+          confirmLabel="Ya, Buka Blokir"
+          cancelLabel="Batal"
+          variant="danger"
+        />
       )}
     </div>
   )

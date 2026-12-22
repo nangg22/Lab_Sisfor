@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   // If checking a specific time slot, check for recurring conflicts
   if (startTime && endTime) {
     const conflictResult = checkRecurringConflict(
-      recurringSchedules as any,
+      recurringSchedules as Parameters<typeof checkRecurringConflict>[0],
       bookingDate,
       startTime,
       endTime

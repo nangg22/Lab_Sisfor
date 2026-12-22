@@ -8,6 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:e2e:list": "playwright test --list",
     "db:push": "drizzle-kit push",
     "db:create-admin": "node src/db/create-admin.mjs",
     "db:seed": "node --env-file=.env.local src/db/seed.mjs",
@@ -36,6 +39,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

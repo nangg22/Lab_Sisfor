@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Power, PowerOff, Loader2 } from 'lucide-react'
+import { NeoModal } from '@/components/ui/neo-modal'
 
 interface Props {
   labId: string
@@ -15,13 +16,13 @@ export function ToggleLabStatusButton({ labId, initialActive }: Props) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const [confirmOpen, setConfirmOpen] = useState(false)
+
   async function handleToggle() {
-    const confirmMsg = active
-      ? 'Apakah Anda yakin ingin menonaktifkan laboratorium ini? Mahasiswa tidak akan dapat mengajukan peminjaman ke lab ini.'
-      : 'Aktifkan kembali laboratorium ini agar dapat dipinjam?'
+    setConfirmOpen(true)
+  }
 
-    if (!confirm(confirmMsg)) return
-
+  async function executeToggle() {
     setLoading(true)
     const nextState = !active
 
@@ -42,6 +43,7 @@ export function ToggleLabStatusButton({ labId, initialActive }: Props) {
       setError('Terjadi kesalahan jaringan.')
     } finally {
       setLoading(false)
+      setConfirmOpen(false)
     }
   }
 
@@ -64,5 +66,27 @@ export function ToggleLabStatusButton({ labId, initialActive }: Props) {
         <Power className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.2} />
       )}
       <span>{active ? 'Nonaktifkan' : 'Aktifkan'}</span>
-    </button>{error && <p role="alert" className="absolute right-0 top-full z-10 mt-2 w-56 rounded-lg border border-rose-300 bg-rose-50 p-2 text-[11px] font-bold text-rose-800">{error}</p>}</div>
+    </button>{error && (
+      <p role="alert" className="absolute right-0 top-full z-10 mt-2 w-56 rounded-lg border border-rose-300 bg-rose-50 p-2 text-[11px] font-bold text-rose-800">
+        {error}
+      </p>
+    )}</div>
+
+    {/* Confirmation Modal */}
+    {confirmOpen && (
+      <NeoModal
+        isOpen={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={executeToggle}
+        title={active ? 'Nonaktifkan Laboratorium' : 'Aktifkan Laboratorium'}
+        description={active
+          ? 'Apakah Anda yakin ingin menonaktifkan laboratorium ini? Mahasiswa tidak akan dapat mengajukan peminjaman ke lab ini.'
+          : 'Aktifkan kembali laboratorium ini agar dapat dipinjam?'
+        }
+        confirmLabel={active ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan'}
+        cancelLabel="Batal"
+        variant="danger"
+        isLoading={loading}
+      />
+    )}
 }

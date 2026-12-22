@@ -5,7 +5,7 @@ import { laboratories, labRecurringSchedules, users } from '@/db/schema'
 import { eq, and } from 'drizzle-orm'
 import { assertTrustedOrigin } from '@/lib/csrf'
 
-async function checkAdmin(session: any) {
+async function checkAdmin(session: { user: { id: string } }) {
   const [currentUser] = await db
     .select({ role: users.role })
     .from(users)

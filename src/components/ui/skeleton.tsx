@@ -5,7 +5,7 @@
  * Matches the neo-brutalism design system with pulsing animation.
  */
 
-import { useEffect, useState } from 'react'
+import React from 'react'
 
 export interface SkeletonProps {
   className?: string
@@ -22,12 +22,6 @@ export function Skeleton({
   radius = '6px',
   pulse = true,
 }: SkeletonProps) {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
   const style: React.CSSProperties = {
     ...(height ? { height } : {}),
     ...(width ? { width } : {}),

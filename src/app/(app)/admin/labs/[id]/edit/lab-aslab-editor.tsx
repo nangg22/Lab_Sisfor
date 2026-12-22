@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { UserCheck, Trash2, Plus, AlertCircle, Users } from 'lucide-react'
+import { NeoModal } from '@/components/ui/neo-modal'
 
 interface AssignedUser {
   id: string
@@ -32,6 +33,10 @@ export function LabAslabEditor({ laboratoryId, initialAssignments, aslabCandidat
   const [removingId, setRemovingId]   = useState<string | null>(null)
   const [error, setError]             = useState<string | null>(null)
 
+  /* ── Delete confirmation modal state ── */
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
+
   // Filter out already-assigned from candidates
   const assignedUserIds = new Set(assignments.map((a) => a.userId))
   const available = aslabCandidates.filter((c) => !assignedUserIds.has(c.id))
@@ -60,19 +65,27 @@ export function LabAslabEditor({ laboratoryId, initialAssignments, aslabCandidat
   }
 
   async function handleRemove(userId: string) {
-    if (!confirm('Hapus penugasan aslab ini?')) return
-    setRemovingId(userId); setError(null)
+    setDeleteTarget(userId)
+  }
+
+  async function executeDeleteModal() {
+    if (!deleteTarget) return
+    setRemovingId(deleteTarget); setDeleteLoading(true)
     try {
       const res = await fetch(`/api/admin/labs/${laboratoryId}/assignments`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId }),
+        body: JSON.stringify({ userId: deleteTarget }),
       })
       if (!res.ok) { const d = await res.json(); setError(d.error ?? 'Gagal menghapus.'); return }
-      setAssignments((prev) => prev.filter((a) => a.userId !== userId))
+      setAssignments((prev) => prev.filter((a) => a.userId !== deleteTarget))
       router.refresh()
     } catch { setError('Terjadi kesalahan jaringan.') }
-    finally { setRemovingId(null) }
+    finally {
+      setDeleteLoading(false)
+      setRemovingId(null)
+      setDeleteTarget(null)
+    }
   }
 
   return (
@@ -157,7 +170,8 @@ export function LabAslabEditor({ laboratoryId, initialAssignments, aslabCandidat
                 <button
                   type="button"
                   onClick={() => handleRemove(a.userId)}
-                  disabled={removingId === a.userId}
+                  disabled={removingId === a.userId || deleteLoading}
+                  aria-label={`Hapus tugas aslab ${a.fullName}`}
                   className="neo-btn min-h-11 min-w-11 justify-center px-2.5 py-1.5 text-[11px] font-black border-2 border-slate-900 bg-white text-rose-600 shadow-[2px_2px_0px_0px_#0f172a] hover:bg-rose-50 disabled:opacity-50 shrink-0"
                 >
                   <Trash2 className="h-3 w-3" />{removingId === a.userId ? '…' : 'Hapus'}
@@ -167,6 +181,21 @@ export function LabAslabEditor({ laboratoryId, initialAssignments, aslabCandidat
           </div>
         )}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <NeoModal
+          isOpen={!!deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={executeDeleteModal}
+          title="Hapus Tugas Aslab?"
+          description="Apakah Anda yakin ingin menghapus tugas aslab ini? Aslab tidak lagi bertanggung jawab di laboratorium ini."
+          confirmLabel="Ya, Hapus"
+          cancelLabel="Batal"
+          variant="danger"
+          isLoading={deleteLoading}
+        />
+      )}
     </div>
   )
 }
