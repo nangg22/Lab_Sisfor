@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import './Grainient.css';
 
 const MAX_COLORS = 8;
@@ -177,20 +177,26 @@ const Grainient = ({
   const canvasRef    = useRef(null);
   const wakeRef      = useRef(null);
 
-  const palette = (Array.isArray(colors) && colors.length ? colors : DEFAULT_COLORS).slice(0, MAX_COLORS);
-  const settings = {
-    colors: palette.length > 1 ? palette : [palette[0], palette[0]],
-    type: TYPES[type] ?? 0, angle,
-    bands: clampV(bands, 1, 8), speed: Math.max(0, speed),
-    flow: clampV(flow, 0, 3), scale: clampV(scale, 0.25, 3),
-    softness: clampV(softness, 0, 1), silk: clampV(silk, 0, 1),
-    grainAmount: clampV(grainAmount, 0, 0.5), grainSize: clampV(grainSize, 0.5, 4),
-    grainAnimated, contrast: clampV(contrast, 0.2, 2),
-    saturation: clampV(saturation, 0, 2), variation: Math.max(0, variation),
-    interactive, stir: clampV(stir, 0, 2), clickSwirl, intro, lightMode, dpr,
-  };
+  const settings = useMemo(() => {
+    const palette = (Array.isArray(colors) && colors.length ? colors : DEFAULT_COLORS).slice(0, MAX_COLORS);
+    return {
+      colors: palette.length > 1 ? palette : [palette[0], palette[0]],
+      type: TYPES[type] ?? 0, angle,
+      bands: clampV(bands, 1, 8), speed: Math.max(0, speed),
+      flow: clampV(flow, 0, 3), scale: clampV(scale, 0.25, 3),
+      softness: clampV(softness, 0, 1), silk: clampV(silk, 0, 1),
+      grainAmount: clampV(grainAmount, 0, 0.5), grainSize: clampV(grainSize, 0.5, 4),
+      grainAnimated, contrast: clampV(contrast, 0.2, 2),
+      saturation: clampV(saturation, 0, 2), variation: Math.max(0, variation),
+      interactive, stir: clampV(stir, 0, 2), clickSwirl, intro, lightMode, dpr,
+    };
+  }, [colors, type, angle, bands, speed, flow, scale, softness, silk, grainAmount, grainSize, grainAnimated, contrast, saturation, variation, interactive, stir, clickSwirl, intro, lightMode, dpr]);
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+
+  useEffect(() => {
+    settingsRef.current = settings;
+    wakeRef.current?.();
+  }, [settings]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -219,6 +225,8 @@ const Grainient = ({
       colorCache.set(k, rgb); return rgb;
     };
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const lowPower = window.matchMedia?.('(max-width: 768px)').matches || navigator.connection?.saveData === true;
+    const motionReduced = reduce || lowPower;
     const view   = { width: 1, height: 1, ratio: 1 };
     const ramp   = new Float32Array(MAX_COLORS * 3);
     const stirs  = new Float32Array(MAX_STIRS * 4);
@@ -226,7 +234,7 @@ const Grainient = ({
     const twirls = new Float32Array(MAX_TWIRLS * 4);
     const trail = [], spins = [];
     const ptr = { x:.5,y:.5,sx:.5,sy:.5,vx:0,inside:false,fresh:true };
-    let paletteKey='', time=0, introClock=settingsRef.current.intro&&!reduce?0:1;
+    let paletteKey='', time=0, introClock=settingsRef.current.intro&&!motionReduced?0:1;
     let frameSeed=0, grainClock=0, raf=0, last=0, visible=true;
 
     const syncPalette = () => {
@@ -277,7 +285,7 @@ const Grainient = ({
     const resize = () => {
       const s=settingsRef.current;
       view.width=Math.max(1,container.clientWidth); view.height=Math.max(1,container.clientHeight);
-      view.ratio=Math.min(s.dpr||window.devicePixelRatio||1,2);
+      view.ratio=Math.min(s.dpr||window.devicePixelRatio||1,lowPower?1.25:2);
       canvas.width=Math.max(1,Math.round(view.width*view.ratio)); canvas.height=Math.max(1,Math.round(view.height*view.ratio));
       const w=Math.max(1,Math.round(canvas.width/2)), h=Math.max(1,Math.round(canvas.height/2));
       if (w!==fieldSize.width||h!==fieldSize.height) {
@@ -298,7 +306,7 @@ const Grainient = ({
       const vx=((ptr.sx-px)/dt)*aspect, vy=(ptr.sy-py)/dt; ptr.vx=vx;
       const head=trail[0];
       trail.forEach(t=>{if(t.done)t.age+=dt;});
-      if(s.interactive&&ptr.inside&&Math.hypot(vx,vy)>0.02&&!reduce){
+      if(s.interactive&&ptr.inside&&Math.hypot(vx,vy)>0.02&&!motionReduced){
         if(!head||head.done){trail.unshift({x:0,y:0,vx:0,vy:0,age:0,grow:0,done:false});if(trail.length>MAX_STIRS)trail.pop();}
         const lv=trail[0]; lv.x=(ptr.sx-0.5)*aspect; lv.y=ptr.sy-0.5; lv.vx=vx; lv.vy=vy;
         lv.grow=Math.min(1,lv.grow+dt/STIR_STEP); lv.done=lv.grow>=1;
@@ -313,12 +321,12 @@ const Grainient = ({
     const frame = now => {
       raf=0; if(!visible||document.hidden)return;
       const s=settingsRef.current, dt=last?clampV((now-last)/1000,0.001,0.05):1/60; last=now;
-      if(!reduce)time+=dt*s.speed*0.16;
+      if(!motionReduced)time+=dt*s.speed*0.16;
       if(introClock<1)introClock=Math.min(1,introClock+dt/INTRO_SECONDS);
       grainClock+=dt;
-      if(s.grainAnimated&&!reduce&&grainClock>1/24){grainClock=0;frameSeed=(frameSeed+1)%97;}
+      if(s.grainAnimated&&!motionReduced&&grainClock>1/24){grainClock=0;frameSeed=(frameSeed+1)%97;}
       updateTouches(dt,view.width/view.height); draw();
-      const busy=(!reduce&&(s.speed>0||s.grainAnimated))||introClock<1||trail.length>0||spins.length>0;
+      const busy=(!motionReduced&&(s.speed>0||s.grainAnimated))||introClock<1||trail.length>0||spins.length>0;
       if(busy)raf=requestAnimationFrame(frame);else last=0;
     };
     function wake(){if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(frame);}
@@ -330,7 +338,7 @@ const Grainient = ({
       if(ptr.fresh||!ptr.inside){ptr.sx=x;ptr.sy=y;ptr.fresh=false;}
     };
     const onMove  = e => { locate(e); if(ptr.inside||trail.length)wake(); };
-    const onDown  = e => { locate(e); const s=settingsRef.current; if(!ptr.inside||!s.clickSwirl||reduce)return; spins.unshift({x:(ptr.x-0.5)*(view.width/view.height),y:ptr.y-0.5,age:0,direction:ptr.vx<0?1:-1}); if(spins.length>MAX_TWIRLS)spins.pop(); wake(); };
+      const onDown  = e => { locate(e); const s=settingsRef.current; if(!ptr.inside||!s.clickSwirl||motionReduced)return; spins.unshift({x:(ptr.x-0.5)*(view.width/view.height),y:ptr.y-0.5,age:0,direction:ptr.vx<0?1:-1}); if(spins.length>MAX_TWIRLS)spins.pop(); wake(); };
     const onLeave = () => { ptr.inside=false; };
     const onVis   = () => { last=0; wake(); };
 

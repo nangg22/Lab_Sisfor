@@ -6,17 +6,17 @@ SIP-Lab adalah antarmuka operasional yang bersih, terstruktur, kontras tinggi, d
 
 ## Token semantik
 
-| Token | Tailwind yang digunakan | Makna |
-| --- | --- | --- |
-| Canvas | `bg-slate-50` | Latar kerja aplikasi |
-| Surface | `bg-white` | Kartu, form, modal |
-| Ink | `text-slate-900` | Teks utama dan heading |
-| Muted | `text-slate-500`/`text-slate-600` | Metadata dan bantuan |
-| Brand | `bg-amber-300`, `bg-amber-100` | Identitas, status pilihan |
-| Action | `bg-blue-600`, `text-blue-700` | Aksi utama dan equipment |
+| Token   | Tailwind yang digunakan           | Makna                        |
+| ------- | --------------------------------- | ---------------------------- |
+| Canvas  | `bg-slate-50`                     | Latar kerja aplikasi         |
+| Surface | `bg-white`                        | Kartu, form, modal           |
+| Ink     | `text-slate-900`                  | Teks utama dan heading       |
+| Muted   | `text-slate-500`/`text-slate-600` | Metadata dan bantuan         |
+| Brand   | `bg-amber-300`, `bg-amber-100`    | Identitas, status pilihan    |
+| Action  | `bg-blue-600`, `text-blue-700`    | Aksi utama dan equipment     |
 | Success | `bg-emerald-400`, `bg-emerald-50` | Tersedia, disetujui, selesai |
-| Danger | `bg-rose-50`, `text-rose-700` | Error, konflik, penolakan |
-| Blocked | `bg-slate-900` | Maintenance dan blokir lab |
+| Danger  | `bg-rose-50`, `text-rose-700`     | Error, konflik, penolakan    |
+| Blocked | `bg-slate-900`                    | Maintenance dan blokir lab   |
 
 Komponen memakai border slate, radius sekitar 8–16px, bayangan ringan atau offset khas komponen `neo-*`, serta ukuran teks yang rapat namun tetap terbaca. Aksen tidak boleh menggantikan teks status.
 

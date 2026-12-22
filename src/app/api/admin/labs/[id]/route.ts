@@ -3,8 +3,12 @@ import { auth } from '@/auth'
 import { db } from '@/db'
 import { users, laboratories, laboratoryFacilities, bookings } from '@/db/schema'
 import { eq } from 'drizzle-orm'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const [u] = await db.select({ role: users.role }).from(users).where(eq(users.id, session.user.id)).limit(1)
@@ -18,6 +22,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const [u] = await db.select({ role: users.role }).from(users).where(eq(users.id, session.user.id)).limit(1)
@@ -31,6 +38,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const [u] = await db.select({ role: users.role }).from(users).where(eq(users.id, session.user.id)).limit(1)

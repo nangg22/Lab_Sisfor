@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import { db } from '@/db'
 import { facilityUnits, users, laboratoryFacilities } from '@/db/schema'
 import { eq } from 'drizzle-orm'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth()
@@ -23,6 +24,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 

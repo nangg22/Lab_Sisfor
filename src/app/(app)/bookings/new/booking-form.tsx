@@ -51,6 +51,13 @@ interface Props {
   userId: string
 }
 
+interface UploadedFile {
+  filePath: string
+  fileName: string
+  fileSize: number
+  mimeType: string
+}
+
 const BOOKING_RULES = { operatingStart: '07:00', operatingEnd: '21:00' }
 
 const INFORMAL_WORDS = [
@@ -83,7 +90,6 @@ export function BookingForm({
   const [participantCount, setParticipantCount] = useState('')
   const [notes, setNotes]                     = useState('')
   const [errors, setErrors]                   = useState<Record<string, string>>({})
-  const [errorKey, setErrorKey]               = useState(0) // shake re-trigger
   const [loading, setLoading]                 = useState(false)
   const [serverError, setServerError]         = useState<string | null>(null)
   const [conflictMessage, setConflictMessage] = useState<string | null>(null)
@@ -91,6 +97,12 @@ export function BookingForm({
   const conflictCloseRef = useRef<HTMLButtonElement>(null)
   const [bookedSlots, setBookedSlots]         = useState<Slot[]>([])
   const [loadingSlots, setLoadingSlots]       = useState(false)
+
+  // File upload state
+  const [uploadedFiles, setUploadedFiles]     = useState<UploadedFile[]>([])
+  const [uploadingFiles, setUploadingFiles]   = useState(false)
+  const [uploadError, setUploadError]         = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Inventaris & Include Peminjaman state
   const [labFacilities, setLabFacilities]     = useState<LabFacility[]>([])
@@ -293,8 +305,42 @@ export function BookingForm({
     }
     setErrors(e)
     const hasBlockingErrors = Object.entries(e).filter(([k, v]) => !(k === 'participantCount' && v.startsWith('⚠️'))).length > 0
-    if (hasBlockingErrors) setErrorKey((k) => k + 1)
     return !hasBlockingErrors
+  }
+
+  // File upload handler
+  async function handleFileUpload(files: FileList) {
+    setUploadError(null)
+    setUploadingFiles(true)
+    const uploaded: UploadedFile[] = []
+
+    for (const file of Array.from(files)) {
+      const formData = new FormData()
+      formData.append('file', file)
+
+      try {
+        const res = await fetch('/api/files/upload', {
+          method: 'POST',
+          body: formData,
+        })
+        const data = await res.json()
+        if (!res.ok) {
+          throw new Error(data.error ?? 'Gagal mengunggah file.')
+        }
+        uploaded.push(data)
+      } catch (error) {
+        setUploadError(error instanceof Error ? error.message : 'Gagal mengunggah file.')
+        setUploadingFiles(false)
+        return
+      }
+    }
+
+    setUploadedFiles((prev) => [...prev, ...uploaded])
+    setUploadingFiles(false)
+  }
+
+  function removeUploadedFile(index: number) {
+    setUploadedFiles((prev) => prev.filter((_, i) => i !== index))
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -317,6 +363,7 @@ export function BookingForm({
         purpose: purpose.trim(),
         participantCount: participantCount ? parseInt(participantCount, 10) : null,
         notes: notes.trim() || null,
+        supportingFiles: uploadedFiles,
       }),
     })
     const data = await res.json()
@@ -326,7 +373,6 @@ export function BookingForm({
         setConflictMessage(data.details ? `${data.error ?? 'Ketersediaan tidak mencukupi.'} ${data.details}` : (data.error ?? 'Slot yang dipilih sudah bentrok dengan jadwal lain.'))
       } else {
         setServerError(data.error ?? 'Terjadi kesalahan sistem.')
-        setErrorKey((k) => k + 1)
       }
       setLoading(false)
       return
@@ -726,6 +772,73 @@ export function BookingForm({
           placeholder="Contoh: Membutuhkan akses software tertentu atau bantuan instalasi"
           className={INPUT_CLS}
         />
+      </div>
+
+      {/* Dokumen Pendukung (Surat Izin, dll) */}
+      <div>
+        <label className={LABEL_CLS}>
+          Dokumen Pendukung <span className="text-[#857A73] font-bold normal-case tracking-normal">(Opsional)</span>
+        </label>
+        <div className="space-y-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,image/*"
+            multiple
+            onChange={(e) => e.target.files && handleFileUpload(e.target.files)}
+            disabled={uploadingFiles}
+            className="sr-only"
+            id="bf-files"
+            aria-describedby="bf-files-hint"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploadingFiles}
+            className="inline-flex items-center gap-2 rounded-xl border-2 border-[#DDD5C7] bg-[#FCFBF8] px-4 py-2.5 text-sm font-bold text-[#1F1A17] hover:border-[#857A73] transition-colors shadow-[2px_2px_0px_0px_#1F1A17] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <PackageCheck className="h-4 w-4" strokeWidth={2.5} />
+            {uploadingFiles ? 'Mengunggah...' : 'Pilih File (PDF, JPG, PNG, WebP)'}
+          </button>
+          <p id="bf-files-hint" className="text-[10px] font-bold text-[#857A73]">
+            Maksimal 10 MB per file. Bisa pilih beberapa file sekaligus.
+          </p>
+          {uploadError && (
+            <p className="text-xs font-bold text-[#9E221A]" role="alert">{uploadError}</p>
+          )}
+
+          {uploadedFiles.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[10px] font-black uppercase tracking-wide text-[#857A73]">File yang siap dikirim:</p>
+              {uploadedFiles.map((file, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-[#DDD5C7] bg-[#FCFBF8] px-3 py-2"
+                >
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#DDD5C7] bg-[#EFEAE0] text-[#5C534E] font-black text-[10px]">
+                      {file.mimeType.startsWith('image/') ? '🖼' : '📄'}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#1F1A17] truncate">{file.fileName}</p>
+                      <p className="text-[10px] font-medium text-[#857A73]">
+                        {(file.fileSize / 1024).toFixed(1)} KB
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeUploadedFile(idx)}
+                    className="shrink-0 rounded-lg p-1 text-[#857A73] hover:text-[#9E221A] hover:bg-[#FDE8E6] transition-colors"
+                    aria-label={`Hapus ${file.fileName}`}
+                  >
+                    <X className="h-4 w-4" strokeWidth={2.5} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Submit */}

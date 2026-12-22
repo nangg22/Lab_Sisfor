@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { NotificationBell } from './notification-bell'
+import { ThemeToggle } from './ThemeToggle'
 
 interface HeaderProps {
   isAdmin?: boolean
@@ -115,6 +116,19 @@ export function Header({ isAdmin }: HeaderProps) {
             }
           >
             <NotificationBell />
+          </div>
+
+          {/* Theme toggle — glass style */}
+          <div
+            className="[&_button]:rounded-xl [&_button]:border [&_button]:h-9 [&_button]:w-9"
+            style={
+              {
+                '--bell-bg':     'rgba(255,255,255,0.55)',
+                '--bell-border': 'rgba(31,26,23,0.15)',
+              } as React.CSSProperties
+            }
+          >
+            <ThemeToggle />
           </div>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { ViewTransitionLink } from '@/components/ui/view-transition-link'
 import { auth } from '@/auth'
 import { db } from '@/db'
 import { users, laboratories, bookings } from '@/db/schema'
-import { eq, desc, asc, count, and, or, gte } from 'drizzle-orm'
+import { eq, desc, asc, count, and, or, gte, sql } from 'drizzle-orm'
 import { StatusBadge } from '@/components/ui/badge'
 import { formatDate, formatTime } from '@/lib/utils'
 import {
@@ -43,6 +43,27 @@ export default async function DashboardPage() {
   const [userCountRow] = await db.select({ total: count() }).from(users)
   const totalUsersCount = userCountRow?.total ?? 0
 
+  // Single aggregated query for booking stats
+  const statsWhere = isAdmin ? undefined : eq(bookings.userId, session.user.id)
+  const [bookingStats] = await db
+    .select({
+      total: count(),
+      pending: sql<number>`count(*) filter (where ${bookings.status} = 'PENDING')`,
+      approved: sql<number>`count(*) filter (where ${bookings.status} = 'APPROVED')`,
+      rejected: sql<number>`count(*) filter (where ${bookings.status} = 'REJECTED')`,
+      cancelled: sql<number>`count(*) filter (where ${bookings.status} = 'CANCELLED')`,
+      blocked: sql<number>`count(*) filter (where ${bookings.status} = 'BLOCKED')`,
+    })
+    .from(bookings)
+    .where(statsWhere)
+
+  const totalBookings  = Number(bookingStats?.total ?? 0)
+  const pendingCount   = Number(bookingStats?.pending ?? 0)
+  const approvedCount  = Number(bookingStats?.approved ?? 0)
+  const rejectedCount  = Number(bookingStats?.rejected ?? 0)
+  const cancelledCount = Number(bookingStats?.cancelled ?? 0)
+  const blockedCount   = Number(bookingStats?.blocked ?? 0)
+
   const recentBookings = isAdmin
     ? await db
         .select({ id: bookings.id, bookingDate: bookings.bookingDate, startTime: bookings.startTime, endTime: bookings.endTime, purpose: bookings.purpose, status: bookings.status, createdAt: bookings.createdAt, labName: laboratories.name, userName: users.fullName })
@@ -73,17 +94,6 @@ export default async function DashboardPage() {
     .where(upcomingBookingWhere)
     .orderBy(asc(bookings.bookingDate), asc(bookings.startTime))
     .limit(5)
-
-  const allBookingsForStats = isAdmin
-    ? await db.select({ status: bookings.status }).from(bookings)
-    : await db.select({ status: bookings.status }).from(bookings).where(eq(bookings.userId, session.user.id))
-
-  const totalBookings  = allBookingsForStats.length
-  const pendingCount   = allBookingsForStats.filter((b) => b.status === 'PENDING').length
-  const approvedCount  = allBookingsForStats.filter((b) => b.status === 'APPROVED').length
-  const rejectedCount  = allBookingsForStats.filter((b) => b.status === 'REJECTED').length
-  const cancelledCount = allBookingsForStats.filter((b) => b.status === 'CANCELLED').length
-  const blockedCount   = allBookingsForStats.filter((b) => b.status === 'BLOCKED').length
 
   const pct = (v: number) => totalBookings > 0 ? ((v / totalBookings) * 100).toFixed(1) : '0'
   const pApproved  = pct(approvedCount)

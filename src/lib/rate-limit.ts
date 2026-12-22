@@ -12,20 +12,20 @@ export interface RateLimitResult {
   retryAfterSeconds: number
 }
 
+/**
+ * Redis-based rate limiter using Upstash REST API (works in serverless).
+ * Falls back to in-memory for development if no Redis configured.
+ */
+
+// Check if Redis is configured
+const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL
+const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN
+const USE_REDIS = !!REDIS_URL && !!REDIS_TOKEN
+
+// In-memory fallback (development only)
 const windows = new Map<string, number[]>()
 const MAX_BUCKETS = 10_000
 let cleanupTimer: ReturnType<typeof setInterval> | undefined
-
-export const RATE_LIMITS = {
-  login: { limit: 10, windowMs: 15 * 60 * 1000 },
-  register: { limit: 5, windowMs: 60 * 60 * 1000 },
-  passwordResetRequest: { limit: 5, windowMs: 60 * 60 * 1000 },
-  passwordResetSubmit: { limit: 10, windowMs: 60 * 60 * 1000 },
-  bookingCreate: { limit: 20, windowMs: 15 * 60 * 1000 },
-  adminDecision: { limit: 60, windowMs: 15 * 60 * 1000 },
-  adminReturn: { limit: 60, windowMs: 15 * 60 * 1000 },
-  labBlock: { limit: 30, windowMs: 15 * 60 * 1000 },
-} as const satisfies Record<string, RateLimitPolicy>
 
 function startCleanupTimer() {
   if (cleanupTimer) return
@@ -39,18 +39,120 @@ function startCleanupTimer() {
     }
   }, 10 * 60 * 1000)
 
-  // Do not keep a Node.js process alive solely for housekeeping.
   const timer = cleanupTimer as ReturnType<typeof setInterval> & { unref?: () => void }
   timer.unref?.()
 }
 
-export function getClientIp(request: Request) {
+function getClientIp(request: Request) {
   const forwarded = request.headers.get('x-forwarded-for')
   if (forwarded) return forwarded.split(',')[0].trim() || 'unknown'
   return request.headers.get('x-real-ip')?.trim() || 'unknown'
 }
 
-export function rateLimit(key: string, policy: RateLimitPolicy): RateLimitResult {
+/**
+ * Redis-based rate limit using Upstash REST API
+ */
+async function rateLimitRedis(
+  key: string,
+  policy: RateLimitPolicy
+): Promise<RateLimitResult> {
+  const now = Date.now()
+  const windowSec = Math.ceil(policy.windowMs / 1000)
+  const windowStart = now - policy.windowMs
+
+  try {
+    // Use Upstash REST API: sorted set with timestamps as scores
+    const response = await fetch(`${REDIS_URL}/zremrangebyscore/${encodeURIComponent(key)}/0/${windowStart}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${REDIS_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!response.ok) throw new Error('Redis cleanup failed')
+
+    // Count current entries in window
+    const countResponse = await fetch(`${REDIS_URL}/zcard/${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${REDIS_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!countResponse.ok) throw new Error('Redis count failed')
+
+    const countData = await countResponse.json()
+    const currentCount = countData.result as number
+
+    if (currentCount >= policy.limit) {
+      // Get oldest entry to calculate retry-after
+      const oldestResponse = await fetch(`${REDIS_URL}/zrange/${encodeURIComponent(key)}/0/0/WITHSCORES`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${REDIS_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+      })
+      if (oldestResponse.ok) {
+        const oldestData = await oldestResponse.json()
+        if (oldestData.result && oldestData.result.length >= 2) {
+          const oldestTimestamp = parseInt(oldestData.result[1], 10)
+          const retryAfter = Math.max(1, Math.ceil((oldestTimestamp + policy.windowMs - now) / 1000))
+          return {
+            allowed: false,
+            limit: policy.limit,
+            remaining: 0,
+            retryAfterSeconds: retryAfter,
+          }
+        }
+      }
+      return {
+        allowed: false,
+        limit: policy.limit,
+        remaining: 0,
+        retryAfterSeconds: windowSec,
+      }
+    }
+
+    // Add current request
+    const addResponse = await fetch(`${REDIS_URL}/zadd/${encodeURIComponent(key)}/${now}/${encodeURIComponent(`${now}-${Math.random()}`)}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${REDIS_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+    })
+
+    if (!addResponse.ok) throw new Error('Redis add failed')
+
+    // Set expiry on the key
+    await fetch(`${REDIS_URL}/expire/${encodeURIComponent(key)}/${windowSec + 1}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${REDIS_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+    })
+
+    return {
+      allowed: true,
+      limit: policy.limit,
+      remaining: Math.max(0, policy.limit - currentCount - 1),
+      retryAfterSeconds: 0,
+    }
+  } catch (error) {
+    console.error('[RateLimit] Redis error, falling back to in-memory:', error)
+    // Fall through to in-memory
+    return rateLimitMemory(key, policy)
+  }
+}
+
+/**
+ * In-memory rate limit (development fallback)
+ */
+export function rateLimitMemory(key: string, policy: RateLimitPolicy): RateLimitResult {
   startCleanupTimer()
 
   const now = Date.now()
@@ -81,14 +183,30 @@ export function rateLimit(key: string, policy: RateLimitPolicy): RateLimitResult
   }
 }
 
-export function rateLimitRequest(
+export const RATE_LIMITS = {
+  login: { limit: 10, windowMs: 15 * 60 * 1000 },
+  register: { limit: 5, windowMs: 60 * 60 * 1000 },
+  passwordResetRequest: { limit: 5, windowMs: 60 * 60 * 1000 },
+  passwordResetSubmit: { limit: 10, windowMs: 60 * 60 * 1000 },
+  bookingCreate: { limit: 20, windowMs: 15 * 60 * 1000 },
+  adminDecision: { limit: 60, windowMs: 15 * 60 * 1000 },
+  adminReturn: { limit: 60, windowMs: 15 * 60 * 1000 },
+  labBlock: { limit: 30, windowMs: 15 * 60 * 1000 },
+} as const satisfies Record<string, RateLimitPolicy>
+
+export async function rateLimitRequest(
   request: Request,
   scope: string,
   policy: RateLimitPolicy,
   identity?: string,
-) {
+): Promise<RateLimitResult> {
   const ip = getClientIp(request)
-  return rateLimit(`${scope}:${identity ?? 'anonymous'}:${ip}`, policy)
+  const key = `${scope}:${identity ?? 'anonymous'}:${ip}`
+
+  if (USE_REDIS) {
+    return rateLimitRedis(key, policy)
+  }
+  return rateLimitMemory(key, policy)
 }
 
 export function rateLimitHeaders(result: RateLimitResult) {

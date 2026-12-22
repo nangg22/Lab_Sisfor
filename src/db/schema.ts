@@ -140,6 +140,12 @@ export const bookings = pgTable('bookings', {
   keyTakenAt: timestamp('key_taken_at'),
   keyReturnedAt: timestamp('key_returned_at'),
   keyHandledByUserId: uuid('key_handled_by_user_id').references(() => users.id),
+  supportingFiles: jsonb('supporting_files').$type<Array<{
+    filePath: string
+    fileName: string
+    fileSize: number
+    mimeType: string
+  }>>(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
@@ -234,6 +240,7 @@ export const laboratoriesRelations = relations(laboratories, ({ many }) => ({
   facilities: many(laboratoryFacilities),
   bookings: many(bookings),
   assignments: many(laboratoryAssignments),
+  recurringSchedules: many(labRecurringSchedules),
 }))
 
 export const laboratoryFacilitiesRelations = relations(laboratoryFacilities, ({ one, many }) => ({
@@ -263,9 +270,35 @@ export const bookingFacilityUnitsRelations = relations(bookingFacilityUnits, ({ 
   verifier: one(users, { fields: [bookingFacilityUnits.verifiedBy], references: [users.id] }),
 }))
 
+// ─── RECURRING SCHEDULES ────────────────────────────────────────────────────────
+
+export const labRecurringSchedules = pgTable('lab_recurring_schedules', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  laboratoryId: uuid('laboratory_id')
+    .notNull()
+    .references(() => laboratories.id, { onDelete: 'cascade' }),
+  dayOfWeek: integer('day_of_week'), // 0=Minggu, 1=Senin, ..., 6=Sabtu; NULL = setiap hari
+  startTime: time('start_time').notNull(),
+  endTime: time('end_time').notNull(),
+  repeatType: varchar('repeat_type', { length: 20 }).notNull().default('WEEKLY'), // 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'SEMESTER'
+  endDate: date('end_date'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  createdBy: uuid('created_by').references(() => users.id),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+}, (table) => ({
+  labRecurringSchedulesLabIdx: index('lab_recurring_schedules_lab_idx').on(table.laboratoryId),
+  labRecurringSchedulesActiveIdx: index('lab_recurring_schedules_active_idx').on(table.isActive),
+}))
+
 export const laboratoryAssignmentsRelations = relations(laboratoryAssignments, ({ one }) => ({
   user: one(users, { fields: [laboratoryAssignments.userId], references: [users.id] }),
   laboratory: one(laboratories, { fields: [laboratoryAssignments.laboratoryId], references: [laboratories.id] }),
+}))
+
+export const labRecurringSchedulesRelations = relations(labRecurringSchedules, ({ one }) => ({
+  laboratory: one(laboratories, { fields: [labRecurringSchedules.laboratoryId], references: [laboratories.id] }),
+  creator: one(users, { fields: [labRecurringSchedules.createdBy], references: [users.id] }),
 }))
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
@@ -283,6 +316,9 @@ export type BookingStatusHistory = typeof bookingStatusHistory.$inferSelect
 export type BookingFacilityUnit = typeof bookingFacilityUnits.$inferSelect
 export type Notification = typeof notifications.$inferSelect
 export type NewNotification = typeof notifications.$inferInsert
+export type LabRecurringSchedule = typeof labRecurringSchedules.$inferSelect
+export type NewLabRecurringSchedule = typeof labRecurringSchedules.$inferInsert
 export type RoleCode = 'mahasiswa' | 'dosen' | 'aslab' | 'kaprodi' | 'pembina_lab' | 'admin'
 export type VerificationStatus = 'PENDING' | 'ACTIVE' | 'REJECTED'
 export type BookingStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'BLOCKED' | 'IN_USE' | 'COMPLETED'
+export type RepeatType = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'SEMESTER'

@@ -1,7 +1,7 @@
 import { auth } from '@/auth'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { RATE_LIMITS, rateLimit, rateLimitHeaders, rateLimitRequest } from '@/lib/rate-limit'
+import { RATE_LIMITS, RateLimitResult, rateLimitHeaders, rateLimitRequest } from '@/lib/rate-limit'
 import { isTrustedMutationOrigin } from '@/lib/origin'
 
 // Role yang boleh mengakses area /admin/*
@@ -13,7 +13,7 @@ const CUSTOM_AUTH_MUTATIONS = new Set([
   '/api/auth/reset-password',
 ])
 
-function rateLimitedAuthResponse(request: NextRequest, result: ReturnType<typeof rateLimit>) {
+function rateLimitedAuthResponse(request: NextRequest, result: RateLimitResult) {
   const loginUrl = new URL('/auth/login?error=RateLimited', request.url)
   return NextResponse.json(
     { url: loginUrl.toString() },
@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
   // Credentials sign-in is handled by Auth.js, so the proxy is the place
   // where a real HTTP 429 can be returned before password verification.
   if (pathname === '/api/auth/callback/credentials' && request.method === 'POST') {
-    const result = rateLimitRequest(request, 'login', RATE_LIMITS.login)
+    const result = await rateLimitRequest(request, 'login', RATE_LIMITS.login)
     if (!result.allowed) return rateLimitedAuthResponse(request, result)
   }
 

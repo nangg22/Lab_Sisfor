@@ -8,7 +8,7 @@ import { StatusBadge } from '@/components/ui/badge'
 import { formatDate, formatTime, formatDateTime } from '@/lib/utils'
 import { CancelBookingButton } from './cancel-button'
 import { PrintTicketButton } from './print-ticket-button'
-import { KeyRound, CheckCircle2, XCircle, ArrowLeft, Clock, ExternalLink } from 'lucide-react'
+import { KeyRound, CheckCircle2, XCircle, ArrowLeft, Clock, ExternalLink, FileText, Download } from 'lucide-react'
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -20,7 +20,7 @@ export default async function BookingDetailPage({ params }: Props) {
   const [currentUser] = await db.select({ role: users.role }).from(users).where(eq(users.id, session.user.id)).limit(1)
 
   const result = await db
-    .select({ id: bookings.id, bookingType: bookings.bookingType, includedItems: bookings.includedItems, bookingDate: bookings.bookingDate, startTime: bookings.startTime, endTime: bookings.endTime, purpose: bookings.purpose, participantCount: bookings.participantCount, notes: bookings.notes, status: bookings.status, createdAt: bookings.createdAt, userId: bookings.userId, labName: laboratories.name, labLocation: laboratories.location, labCapacity: laboratories.capacity, userName: users.fullName, userRole: users.role, userInstitutionalId: users.institutionalId })
+    .select({ id: bookings.id, bookingType: bookings.bookingType, includedItems: bookings.includedItems, supportingFiles: bookings.supportingFiles, bookingDate: bookings.bookingDate, startTime: bookings.startTime, endTime: bookings.endTime, purpose: bookings.purpose, participantCount: bookings.participantCount, notes: bookings.notes, status: bookings.status, createdAt: bookings.createdAt, userId: bookings.userId, labName: laboratories.name, labLocation: laboratories.location, labCapacity: laboratories.capacity, userName: users.fullName, userRole: users.role, userInstitutionalId: users.institutionalId })
     .from(bookings).leftJoin(laboratories, eq(bookings.laboratoryId, laboratories.id)).leftJoin(users, eq(bookings.userId, users.id)).where(eq(bookings.id, id)).limit(1)
 
   if (!result[0]) notFound()
@@ -37,6 +37,7 @@ export default async function BookingDetailPage({ params }: Props) {
 
   const isEquipmentLoan = b.bookingType === 'EQUIPMENT'
   const includedItems = Array.isArray(b.includedItems) ? b.includedItems : []
+  const supportingFiles = Array.isArray(b.supportingFiles) ? b.supportingFiles : []
 
   const rows = [
     { label: 'Jenis Peminjaman',   value: isEquipmentLoan ? 'Peminjaman Khusus / Alat (Komputer, dll.)' : 'Peminjaman Ruangan Lab' },
@@ -123,6 +124,43 @@ export default async function BookingDetailPage({ params }: Props) {
           )}
         </div>
       </div>
+
+      {/* Dokumen Pendukung */}
+      {supportingFiles.length > 0 && (
+        <div className="neo-card overflow-hidden">
+          <div className="bg-[#EFEAE0] border-b border-[#DDD5C7] px-4 py-3 flex items-center justify-between">
+            <h2 className="text-xs font-black uppercase tracking-wider text-[#1F1A17]">Dokumen Pendukung</h2>
+            <span className="text-[10px] font-black bg-[#FCFBF8] border border-[#DDD5C7] rounded-full px-2 py-0.5 text-[#5C534E]">
+              {supportingFiles.length} File
+            </span>
+          </div>
+          <div className="p-4 space-y-2">
+            {supportingFiles.map((file, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-2 rounded-xl border border-[#DDD5C7] bg-[#F4F0E8] px-3.5 py-2.5">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#DDD5C7] bg-[#EFEAE0] text-[#5C534E] font-black text-xs">
+                    {file.mimeType?.startsWith('image/') ? '🖼' : '📄'}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-[#1F1A17] truncate">{file.fileName}</p>
+                    <p className="text-[10px] font-medium text-[#857A73]">
+                      {(file.fileSize / 1024).toFixed(1)} KB · {file.mimeType}
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={file.filePath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-[#284B63] bg-[#E2EBF0] px-3 py-1.5 text-xs font-black text-[#284B63] hover:bg-white transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" /> Buka
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Last decision */}
       {lastApproval && (

@@ -3,6 +3,7 @@ import { and, count, eq } from 'drizzle-orm'
 import { auth } from '@/auth'
 import { db } from '@/db'
 import { facilityUnits, laboratoryFacilities, users } from '@/db/schema'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 const STATUSES = new Set(['available', 'maintenance', 'retired'])
 const CONDITIONS = new Set(['baik', 'rusak_ringan', 'rusak_berat'])
@@ -28,6 +29,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string; facilityId: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   if (!await requireAdmin()) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   const { id: laboratoryId, facilityId } = await params
   if (!await findFacility(laboratoryId, facilityId)) return NextResponse.json({ error: 'Fasilitas tidak ditemukan.' }, { status: 404 })

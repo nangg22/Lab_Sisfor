@@ -6,9 +6,13 @@ import bcrypt from 'bcryptjs'
 import { db } from '@/db'
 import { notifications, users } from '@/db/schema'
 import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 export async function POST(request: Request) {
-  const rate = rateLimitRequest(request, 'register', RATE_LIMITS.register)
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
+  const rate = await rateLimitRequest(request, 'register', RATE_LIMITS.register)
   if (!rate.allowed) return rateLimitResponse(rate, 'Terlalu banyak percobaan pendaftaran. Silakan coba lagi nanti.')
 
   try {
@@ -72,6 +76,19 @@ export async function POST(request: Request) {
     if (password.length < 8) {
       return NextResponse.json(
         { error: 'Kata sandi minimal 8 karakter.' },
+        { status: 400 },
+      )
+    }
+
+    // Validasi kompleksitas kata sandi: minimal 1 uppercase, 1 lowercase, 1 angka, 1 simbol
+    if (
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/[0-9]/.test(password) ||
+      !/[^A-Za-z0-9]/.test(password)
+    ) {
+      return NextResponse.json(
+        { error: 'Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan simbol.' },
         { status: 400 },
       )
     }

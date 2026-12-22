@@ -4,7 +4,8 @@ import '../auth.css'
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { FlaskConical, Lock, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react'
+import Image from 'next/image'
+import { Lock, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { AuthBanner, AuthToast, type AuthFeedbackVariant } from '@/components/auth/auth-feedback'
 
 interface FeedbackState {
@@ -216,7 +217,7 @@ export default function ResetPasswordPage() {
       <div className={`auth-wrap ${mounted ? 'auth-wrap--in' : ''}`}>
         <div className="auth-logo">
           <div className="auth-logo-icon" aria-hidden="true">
-            <img src="/logo-sisfor.svg" alt="Logo SISFOR UISI" className="w-full h-full object-contain select-none" />
+            <Image src="/logo-sisfor.svg" alt="Logo SISFOR UISI" width={60} height={60} priority className="h-full w-full object-contain select-none" />
           </div>
           <div style={{ textAlign: 'center' }}>
             <p className="auth-logo-title">SIP-Lab Sisfor</p>

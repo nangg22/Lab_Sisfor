@@ -2,10 +2,10 @@ import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { users, laboratories, laboratoryFacilities, bookings } from '@/db/schema'
+import { users, laboratories, laboratoryFacilities, bookings, labRecurringSchedules } from '@/db/schema'
 import { eq, and, gte, lte } from 'drizzle-orm'
 import { formatDate, formatTime } from '@/lib/utils'
-import { MapPin, Users, Package, CalendarDays, ChevronRight, Plus, Monitor } from 'lucide-react'
+import { MapPin, Users, Package, CalendarDays, ChevronRight, Plus, Monitor, RotateCcw } from 'lucide-react'
 import { getJakartaCurrentMonthRange, formatJakartaCurrentMonth } from '@/lib/datetime'
 import { LabFacilitiesEditor } from '../../admin/labs/[id]/edit/lab-facilities-editor'
 
@@ -23,6 +23,26 @@ export default async function LabDetailPage({ params }: Props) {
   if (!lab) notFound()
 
   const facilities = await db.select().from(laboratoryFacilities).where(eq(laboratoryFacilities.laboratoryId, id))
+
+  // Fetch active recurring schedules for this lab
+  const recurringSchedules = await db
+    .select({
+      id: labRecurringSchedules.id,
+      dayOfWeek: labRecurringSchedules.dayOfWeek,
+      startTime: labRecurringSchedules.startTime,
+      endTime: labRecurringSchedules.endTime,
+      repeatType: labRecurringSchedules.repeatType,
+      endDate: labRecurringSchedules.endDate,
+      isActive: labRecurringSchedules.isActive,
+    })
+    .from(labRecurringSchedules)
+    .where(
+      and(
+        eq(labRecurringSchedules.laboratoryId, id),
+        eq(labRecurringSchedules.isActive, true)
+      )
+    )
+    .orderBy(labRecurringSchedules.dayOfWeek, labRecurringSchedules.startTime)
 
   const today = new Date()
   const { firstDay, lastDay } = getJakartaCurrentMonthRange(today)
@@ -155,6 +175,61 @@ export default async function LabDetailPage({ params }: Props) {
               )}
             </div>
           </div>
+
+          {/* Recurring Schedules */}
+          {recurringSchedules.length > 0 && (
+            <div className="neo-card overflow-hidden">
+              <div className="bg-[#EFEAE0] border-b border-[#DDD5C7] px-4 py-3 flex items-center gap-2">
+                <RotateCcw className="h-4 w-4 text-[#5C534E]" strokeWidth={2} />
+                <h2 className="text-xs font-black uppercase tracking-wider text-[#1F1A17]">Jadwal Rutin (Diblokir Otomatis)</h2>
+              </div>
+              <div className="p-4">
+                <div className="space-y-2">
+                  {recurringSchedules.map((s) => {
+                    const dayLabel = s.dayOfWeek !== null ? ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][s.dayOfWeek] : 'Setiap hari'
+                    const repeatLabels: Record<string, string> = {
+                      DAILY: 'Harian',
+                      WEEKLY: 'Mingguan',
+                      MONTHLY: 'Bulanan',
+                      SEMESTER: 'Per Semester',
+                    }
+                    return (
+                      <div
+                        key={s.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDD5C7] bg-[#FBF0D9] px-4 py-2.5 shadow-sm"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="inline-flex items-center justify-center rounded-full border-2 border-[#1F1A17] px-2 py-0.5 text-[10px] font-black text-[#1F1A17]"
+                            style={{
+                              backgroundColor:
+                                s.repeatType === 'DAILY' ? '#D4952A' :
+                                s.repeatType === 'WEEKLY' ? '#1B4332' :
+                                s.repeatType === 'MONTHLY' ? '#784F08' : '#5C1624',
+                              color: '#F6F1E7',
+                              borderColor: '#1F1A17',
+                            }}
+                          >
+                            {repeatLabels[s.repeatType]}
+                          </span>
+                          <span className="text-xs font-black text-[#1F1A17]">{dayLabel}</span>
+                          <span className="text-xs font-bold text-[#5C534E]">{formatTime(s.startTime)}–{formatTime(s.endTime)}</span>
+                        </div>
+                        {s.endDate && (
+                          <span className="text-[11px] font-bold text-[#857A73]">
+                            Sampai {new Date(s.endDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
+                          </span>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+                <p className="mt-3 text-[11px] font-bold text-[#5C534E]">
+                  Slot waktu di atas tidak tersedia untuk peminjaman umum.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Sidebar */}

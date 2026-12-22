@@ -11,7 +11,7 @@ import { BookingEditForm } from './booking-edit-form'
 import { ReturnUnitsPanel } from './return-units-panel'
 import { hasPermission } from '@/lib/permissions'
 import { findEquipmentStockConflicts } from '@/lib/booking-conflicts'
-import { AlertTriangle, CheckCircle2, XCircle, Clock, ChevronRight } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, XCircle, Clock, ChevronRight, Download, FileText } from 'lucide-react'
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -24,7 +24,7 @@ export default async function AdminBookingDetailPage({ params }: Props) {
   if (!currentUser?.isActive || !hasPermission(currentUser.role, 'booking:read_all')) redirect('/dashboard')
 
   const result = await db
-    .select({ id: bookings.id, bookingType: bookings.bookingType, includedItems: bookings.includedItems, bookingDate: bookings.bookingDate, startTime: bookings.startTime, endTime: bookings.endTime, purpose: bookings.purpose, participantCount: bookings.participantCount, notes: bookings.notes, status: bookings.status, createdAt: bookings.createdAt, laboratoryId: bookings.laboratoryId, labName: laboratories.name, labLocation: laboratories.location, labCapacity: laboratories.capacity, userName: users.fullName, userRole: users.role, userInstitutionalId: users.institutionalId })
+    .select({ id: bookings.id, bookingType: bookings.bookingType, includedItems: bookings.includedItems, supportingFiles: bookings.supportingFiles, bookingDate: bookings.bookingDate, startTime: bookings.startTime, endTime: bookings.endTime, purpose: bookings.purpose, participantCount: bookings.participantCount, notes: bookings.notes, status: bookings.status, createdAt: bookings.createdAt, laboratoryId: bookings.laboratoryId, labName: laboratories.name, labLocation: laboratories.location, labCapacity: laboratories.capacity, userName: users.fullName, userRole: users.role, userInstitutionalId: users.institutionalId })
     .from(bookings).leftJoin(laboratories, eq(bookings.laboratoryId, laboratories.id)).leftJoin(users, eq(bookings.userId, users.id)).where(eq(bookings.id, id)).limit(1)
 
   if (!result[0]) notFound()
@@ -62,6 +62,7 @@ export default async function AdminBookingDetailPage({ params }: Props) {
 
   const isEquipmentLoan = b.bookingType === 'EQUIPMENT'
   const includedItems = Array.isArray(b.includedItems) ? b.includedItems : []
+  const supportingFiles = Array.isArray(b.supportingFiles) ? b.supportingFiles : []
 
   const rows = [
     { label: 'Jenis Peminjaman', value: isEquipmentLoan ? 'Peminjaman Khusus / Alat (Komputer, dll.)' : 'Peminjaman Ruangan Lab' },
@@ -178,6 +179,43 @@ export default async function AdminBookingDetailPage({ params }: Props) {
           )}
         </div>
       </div>
+
+      {/* Dokumen Pendukung */}
+      {supportingFiles.length > 0 && (
+        <div className="neo-card overflow-hidden">
+          <div className="bg-amber-100 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+            <h2 className="text-xs font-black uppercase tracking-wider text-slate-900">Dokumen Pendukung</h2>
+            <span className="text-[10px] font-black bg-white border border-slate-300 rounded-full px-2 py-0.5 text-slate-700">
+              {supportingFiles.length} File
+            </span>
+          </div>
+          <div className="p-4 space-y-2">
+            {supportingFiles.map((file, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 font-black text-xs">
+                    {file.mimeType?.startsWith('image/') ? '🖼' : '📄'}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-slate-900 truncate">{file.fileName}</p>
+                    <p className="text-[10px] font-medium text-slate-500">
+                      {(file.fileSize / 1024).toFixed(1)} KB · {file.mimeType}
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={file.filePath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-black text-blue-800 hover:bg-white transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" /> Buka
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Approval actions */}
       {b.status === 'PENDING' && hasPermission(currentUser.role, 'booking:approve') && <ApprovalActions bookingId={b.id} hasConflict={hasConflict} conflictMessage={b.bookingType === 'EQUIPMENT' && stockConflicts.length > 0 ? 'Stok alat tidak mencukupi pada waktu tersebut.' : undefined} unitOptions={unitOptions.filter((unit) => unit.status !== 'maintenance' && unit.status !== 'retired')} />}

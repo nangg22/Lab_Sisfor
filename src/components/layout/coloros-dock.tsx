@@ -46,10 +46,13 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
 
   function openPop()  { setPopOpen(true); setPopClose(false) }
   function closePop() {
-    setPopClose(true)
-    setTimeout(() => { setPopOpen(false); setPopClose(false) }, 140)
+    setPopClose(false)
+    setPopOpen(false)
   }
-  function togglePop() { popOpen ? closePop() : openPop() }
+  function togglePop() {
+    if (popOpen) closePop()
+    else openPop()
+  }
 
   /* Close on outside tap / Escape / route change */
   useEffect(() => {
@@ -57,7 +60,11 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
     function onKey(e: KeyboardEvent) { if (e.key === 'Escape') closePop() }
     function onDown(e: MouseEvent)   {
       const btn = document.getElementById('dock-more-btn')
-      if (!btn?.contains(e.target as Node)) closePop()
+      const menu = document.getElementById('dock-more-menu')
+      const target = e.target as Node
+      // The menu is rendered in a portal, so it is not a child of the dock
+      // button. Keep it open long enough for its Link click to fire.
+      if (!btn?.contains(target) && !menu?.contains(target)) closePop()
     }
     document.addEventListener('keydown',   onKey)
     document.addEventListener('mousedown', onDown)
@@ -65,10 +72,13 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
       document.removeEventListener('keydown',   onKey)
       document.removeEventListener('mousedown', onDown)
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [popOpen])
 
-  useEffect(() => { if (popOpen) closePop() }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!popOpen) return
+    const frame = requestAnimationFrame(closePop)
+    return () => cancelAnimationFrame(frame)
+  }, [pathname, popOpen])
 
   /* ── Nav items ── */
   /*
@@ -138,7 +148,7 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
   }, [measurePill])
 
   const pillTransition = pillReady
-    ? 'transform 220ms cubic-bezier(0.22,1,0.36,1), width 220ms cubic-bezier(0.22,1,0.36,1), height 220ms cubic-bezier(0.22,1,0.36,1), opacity 150ms ease'
+    ? 'transform 220ms cubic-bezier(0.22,1,0.36,1), opacity 150ms ease'
     : 'none'
 
   /* ── "Lainnya" popup via portal ── */
@@ -163,6 +173,7 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
   const popup = popOpen && typeof document !== 'undefined'
     ? createPortal(
         <div
+          id="dock-more-menu"
           className={popClose ? 'animate-popover-out' : 'animate-popover-in'}
           style={{
             position: 'fixed',
@@ -183,6 +194,7 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
               <Link
                 key={href}
                 href={href}
+                prefetch
                 className="flex items-center gap-3 px-3.5 py-2.5 text-sm rounded-xl transition-colors"
                 style={{
                   color:           isActive ? '#F6F1E7' : '#1F1A17',
@@ -192,6 +204,7 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
                 }}
                 onMouseEnter={e => { if (!isActive) (e.currentTarget as HTMLAnchorElement).style.backgroundColor = '#EDE6D8' }}
                 onMouseLeave={e => { if (!isActive) (e.currentTarget as HTMLAnchorElement).style.backgroundColor = 'transparent' }}
+                onClick={() => setPopOpen(false)}
               >
                 <Icon style={{ width: 17, height: 17, color: isActive ? '#F6F1E7' : '#574E48', flexShrink: 0 }} strokeWidth={2.2} />
                 {label}
@@ -215,7 +228,7 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
           {/* Sliding white pill */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute rounded-xl"
+            className="pointer-events-none absolute z-0 rounded-xl"
             style={{
               top: 0, left: 0,
               transform:       `translate3d(${pill.x}px, ${pill.y}px, 0)`,
@@ -251,10 +264,9 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
                   ref={(el) => { linkRefs.current[index] = el }}
                   aria-current={isActive ? 'page' : undefined}
                   title={item.label}
-                  className="relative flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 min-h-[52px] active:scale-95"
+                  className={`relative z-10 flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 min-h-[52px] active:scale-95 ${isActive ? 'text-[#18181B]' : 'text-white'}`}
                   style={{
                     backgroundColor: 'transparent',
-                    color:      isActive ? '#5C1624' : 'rgba(246,241,231,0.85)',
                     fontWeight: isActive ? 900 : 600,
                     transition: 'color 150ms ease, transform 100ms ease',
                     border:     '2px solid transparent',
@@ -263,14 +275,14 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
                   onMouseLeave={isActive ? undefined : (e) => { (e.currentTarget as HTMLAnchorElement).style.color = 'rgba(246,241,231,0.85)' }}
                 >
                   <div className="relative flex items-center justify-center">
-                    <Icon style={{ width: 18, height: 18 }} className={`transition-transform duration-200 ${isActive ? 'scale-105' : ''}`} strokeWidth={isActive ? 2.5 : 2} />
+                    <Icon style={{ width: 18, height: 18 }} className={`relative z-10 transition-transform duration-200 ${isActive ? 'scale-105 text-[#18181B]' : 'text-white'}`} strokeWidth={isActive ? 2.5 : 2} />
                     {item.badge !== undefined && item.badge > 0 && (
                       <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-0.5 text-[9px] font-black leading-none border border-[#1F1A17]" style={{ backgroundColor: '#D4952A', color: '#1F1A17' }}>
                         {item.badge > 9 ? '9+' : item.badge}
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] leading-none tracking-tight select-none" style={{ color: 'inherit', fontWeight: 'inherit' }}>
+                  <span className={`relative z-10 text-[11px] leading-none tracking-tight select-none ${isActive ? 'text-[#18181B]' : 'text-white'}`} style={{ fontWeight: 'inherit' }}>
                     {item.label}
                   </span>
                 </Link>
@@ -283,7 +295,7 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
                 id="dock-more-btn"
                 ref={(el) => {
                   linkRefs.current[navItems.length] = el
-                  ;(moreRef as React.MutableRefObject<HTMLButtonElement | null>).current = el
+                  moreRef.current = el
                 }}
                 type="button"
                 onClick={handleMoreClick}
@@ -301,9 +313,9 @@ export function ColorOSDock({ userRole, pendingCount }: Props) {
                 }}
               >
                 {popOpen
-                  ? <X    style={{ width: 18, height: 18 }} strokeWidth={2.5} />
-                  : <Menu style={{ width: 18, height: 18 }} strokeWidth={2} />}
-                <span className="text-[11px] leading-none tracking-tight select-none" style={{ color: 'inherit', fontWeight: 'inherit' }}>
+                  ? <X    className="relative z-10 text-[#18181B]" style={{ width: 18, height: 18 }} strokeWidth={2.5} />
+                  : <Menu className={`relative z-10 ${activeIndex === navItems.length ? 'text-[#18181B]' : 'text-white'}`} style={{ width: 18, height: 18 }} strokeWidth={2} />}
+                <span className={`relative z-10 text-[11px] leading-none tracking-tight select-none ${activeIndex === navItems.length ? 'text-[#18181B]' : 'text-white'}`} style={{ fontWeight: 'inherit' }}>
                   Lainnya
                 </span>
               </button>

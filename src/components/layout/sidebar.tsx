@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { signOut } from 'next-auth/react'
@@ -18,6 +19,7 @@ import {
   ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
+  RotateCcw,
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -53,6 +55,7 @@ export function Sidebar({ userName, userRole, pendingCount, isOpen, onToggle }: 
     { name: 'Jadwal Ruang',     href: '/schedule',        icon: CalendarDays },
     { name: 'Kelola Pengajuan', href: '/admin/bookings',  icon: ClipboardList, badge: pendingCount },
     ...(hasPermission(userRole, 'lab:manage')  ? [{ name: 'Manajemen Lab', href: '/admin/labs',  icon: Building2  }] : []),
+    ...(hasPermission(userRole, 'lab:manage')  ? [{ name: 'Jadwal Rutin',    href: '/admin/recurring-schedules', icon: RotateCcw }] : []),
     ...(hasPermission(userRole, 'user:manage') ? [{ name: 'Pengguna',      href: '/admin/users', icon: Users      }] : []),
     ...(canAudit                               ? [{ name: 'Audit Log',     href: '/admin/audit', icon: ShieldCheck }] : []),
   ]
@@ -172,9 +175,11 @@ export function Sidebar({ userName, userRole, pendingCount, isOpen, onToggle }: 
                   padding: 6,
                 }}
               >
-                <img
+                <Image
                   src="/logo-sisfor.svg"
                   alt="Logo SISFOR UISI"
+                  width={48}
+                  height={48}
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                   draggable={false}
                 />
@@ -353,7 +358,7 @@ export function Sidebar({ userName, userRole, pendingCount, isOpen, onToggle }: 
               {/* Avatar — 48×48 */}
               <div
                 className="flex shrink-0 items-center justify-center rounded-xl border-2 border-[#1F1A17] font-black"
-                style={{ width: 48, height: 48, fontSize: 16, backgroundColor: '#1B4332', color: '#F6F1E7' }}
+                style={{ width: 48, height: 48, fontSize: 16, backgroundColor: '#800000', color: '#F6F1E7' }}
               >
                 {initials}
               </div>
@@ -397,7 +402,7 @@ export function Sidebar({ userName, userRole, pendingCount, isOpen, onToggle }: 
               title={`${userName} (${userRole})`}
               aria-label={`Profil ${userName}`}
               className="flex mx-auto items-center justify-center rounded-xl border-2 border-[#1F1A17] font-black transition-transform hover:scale-105"
-              style={{ width: 44, height: 44, fontSize: 15, backgroundColor: '#1B4332', color: '#F6F1E7' }}
+              style={{ width: 44, height: 44, fontSize: 15, backgroundColor: '#800000', color: '#F6F1E7' }}
             >
               {initials}
             </Link>

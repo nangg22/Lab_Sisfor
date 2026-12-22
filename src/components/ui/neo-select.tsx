@@ -108,7 +108,10 @@ export function NeoSelect({
     setTimeout(() => { setOpen(false); setClosing(false) }, 140)
   }, [])
 
-  function toggle() { open ? closeDropdown() : openDropdown() }
+  function toggle() {
+    if (open) closeDropdown()
+    else openDropdown()
+  }
 
   /* ── select item ── */
   function select(val: string, isDisabled?: boolean) {
@@ -141,7 +144,6 @@ export function NeoSelect({
 
   /* ── keyboard navigation inside list ── */
   function handleListKey(e: React.KeyboardEvent) {
-    const enabled = options.filter((o) => !o.disabled)
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       setFocused((f) => Math.min(f + 1, options.length - 1))
@@ -238,6 +240,7 @@ export function NeoSelect({
         type="button"
         role="combobox"
         aria-expanded={open}
+        aria-controls={`neosel-list-${id ?? 'x'}`}
         aria-haspopup="listbox"
         aria-label={ariaLabel}
         aria-activedescendant={open ? `neosel-opt-${focused}` : undefined}

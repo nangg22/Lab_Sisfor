@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import { db } from '@/db'
 import { facilityUnits, users, laboratoryFacilities } from '@/db/schema'
 import { eq, and, count } from 'drizzle-orm'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 async function requireAdmin() {
   const session = await auth()
@@ -16,6 +17,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string; facilityId: string }> }
 ) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await requireAdmin()
   if (!session) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
@@ -63,6 +67,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string; facilityId: string }> }
 ) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await requireAdmin()
   if (!session) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 

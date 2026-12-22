@@ -3,8 +3,12 @@ import { auth } from '@/auth'
 import { db } from '@/db'
 import { auditLogs, bookings, bookingStatusHistory } from '@/db/schema'
 import { eq, and } from 'drizzle-orm'
+import { assertTrustedOrigin } from '@/lib/csrf'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const csrfError = assertTrustedOrigin(request)
+  if (csrfError) return csrfError
+
   const session = await auth()
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 

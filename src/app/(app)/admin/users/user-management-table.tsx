@@ -12,6 +12,7 @@ import {
   UserCheck,
   CheckCircle2,
   XCircle,
+  Trash2,
 } from 'lucide-react'
 import { NeoSelect } from '@/components/ui/neo-select'
 
@@ -67,6 +68,8 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
 
   /* ── Role-change confirmation modal ── */
   const [pendingRoleChange, setPendingRoleChange] = useState<{ user: User; newRole: string } | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
 
   /* ── Close portal on outside-click / Escape / scroll / resize ── */
   useEffect(() => {
@@ -150,6 +153,26 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
     if (user.id === currentUserId) { showToast('Tidak dapat mengubah akun Anda sendiri.', 'error'); return }
     if (user.role === newRole) return
     setPendingRoleChange({ user, newRole })
+  }
+
+  async function executeDelete() {
+    if (!deleteTarget || deleteTarget.id === currentUserId || deleteLoading) return
+    setDeleteLoading(true)
+    try {
+      const res = await fetch(`/api/admin/users/${deleteTarget.id}`, { method: 'DELETE' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        showToast(data.error || 'Gagal menghapus akun pengguna.', 'error')
+        return
+      }
+      setUserList((prev) => prev.filter((user) => user.id !== deleteTarget.id))
+      setDeleteTarget(null)
+      showToast('Akun pengguna berhasil dihapus.', 'success')
+    } catch {
+      showToast('Terjadi kesalahan jaringan.', 'error')
+    } finally {
+      setDeleteLoading(false)
+    }
   }
 
   async function executeNameUpdate(user: User, newName: string) {
@@ -281,6 +304,14 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                     disabled={isSelf}
                   />
                 )}
+                {!isSelf && (
+                  <MenuBtn
+                    icon={<Trash2 className="h-3.5 w-3.5" style={{ color: '#C43127' }} />}
+                    label="Hapus Akun"
+                    onClick={() => { setOpenMenuId(null); setDeleteTarget(user) }}
+                    variant="danger"
+                  />
+                )}
               </>
             )
           })()}
@@ -356,6 +387,37 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                   className="neo-btn neo-btn-primary px-4 py-2 text-xs font-black"
                 >
                   Simpan Perubahan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4" style={{ backgroundColor: 'rgba(31,26,23,0.58)' }} role="presentation">
+          <div className="neo-card w-full max-w-md overflow-hidden animate-neo-pop" role="dialog" aria-modal="true" aria-labelledby="delete-user-title">
+            <div aria-hidden="true" style={{ height: '5px', background: 'repeating-linear-gradient(90deg,#C43127 0px,#C43127 12px,#1F1A17 12px,#1F1A17 14px)' }} />
+            <div className="flex items-center gap-3 border-b-2 border-[#1F1A17] px-5 py-4" style={{ backgroundColor: '#FADFD9' }}>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[#1F1A17] bg-[#C43127] text-[#F6F1E7]">
+                <Trash2 className="h-4 w-4" />
+              </div>
+              <h3 id="delete-user-title" className="text-sm font-black uppercase tracking-tight text-[#5C1624]">Hapus Akun Pengguna?</h3>
+            </div>
+            <div className="space-y-4 p-5" style={{ backgroundColor: '#F6F1E7' }}>
+              <div className="rounded-xl border-2 border-[#1F1A17] p-3 shadow-[2px_2px_0px_0px_#1F1A17]" style={{ backgroundColor: '#EFE8DA' }}>
+                <p className="truncate text-sm font-black text-[#1F1A17]">{deleteTarget.fullName}</p>
+                <p className="mt-1 break-all text-xs font-bold text-[#574E48]">{deleteTarget.email}</p>
+                <p className="mt-1 text-xs font-bold text-[#574E48]">{deleteTarget.institutionalId || 'NIM/NIP tidak tersedia'} · {ROLE_LABELS[deleteTarget.role] ?? deleteTarget.role}</p>
+              </div>
+              <div className="rounded-xl border-2 border-[#1F1A17] px-3.5 py-3 text-xs font-bold leading-relaxed shadow-[2px_2px_0px_0px_#1F1A17]" style={{ backgroundColor: '#F7E8C8', color: '#784F08' }}>
+                <AlertTriangle className="mr-2 inline h-4 w-4 align-text-bottom" />
+                Tindakan ini tidak dapat dibatalkan. Akun akan dinonaktifkan dan data identitasnya dianonimkan, sementara histori peminjaman tetap disimpan untuk audit.
+              </div>
+              <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+                <button type="button" disabled={deleteLoading} onClick={() => setDeleteTarget(null)} className="neo-btn neo-btn-white touch-manipulation px-4 py-2.5 text-xs font-black disabled:opacity-50">Batal</button>
+                <button type="button" disabled={deleteLoading} onClick={executeDelete} className="neo-btn touch-manipulation bg-[#C43127] px-4 py-2.5 text-xs font-black text-white disabled:cursor-wait disabled:opacity-60">
+                  <Trash2 className="mr-1.5 inline h-3.5 w-3.5" />{deleteLoading ? 'Menghapus...' : 'Ya, Hapus Akun'}
                 </button>
               </div>
             </div>
@@ -504,6 +566,13 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                     className="flex-1 min-h-[36px] rounded-lg border-2 border-[#1F1A17] text-xs font-black px-3 disabled:opacity-40"
                     style={{ backgroundColor: user.isActive ? '#FADFD9' : '#D8E8DF', color: user.isActive ? '#C43127' : '#1B4332', boxShadow: '2px 2px 0 0 #1F1A17' }}>
                     {user.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                  </button>
+                )}
+                {!isSelf && (
+                  <button type="button" onClick={() => setDeleteTarget(user)} disabled={loadingId === user.id || deleteLoading}
+                    className="flex-1 min-h-[36px] touch-manipulation rounded-lg border-2 border-[#1F1A17] px-3 text-xs font-black text-[#C43127] shadow-[2px_2px_0_0_#1F1A17] disabled:opacity-40"
+                    style={{ backgroundColor: '#FADFD9' }}>
+                    <Trash2 className="mr-1 inline h-3.5 w-3.5" />Hapus
                   </button>
                 )}
               </div>
