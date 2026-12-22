@@ -281,19 +281,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       )
 
       if (hasRoomConflict) {
-        await tx.insert(auditLogs).values({
-          actorUserId: session.user.id,
-          action: 'BOOKING_APPROVAL_CONFLICT',
-          targetType: 'BOOKING',
-          targetId: id,
-          reason: 'Room/schedule conflict detected during approval',
-          metadata: {
-            laboratoryId: lockedBooking.laboratoryId,
-            bookingDate: lockedBooking.bookingDate,
-            startTime: lockedBooking.startTime,
-            endTime: lockedBooking.endTime,
-          },
-        })
         throw new DecisionError('BOOKING_CONFLICT')
       }
 
@@ -353,18 +340,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         })
 
         if (stockConflicts.length > 0) {
-          await tx.insert(auditLogs).values({
-            actorUserId: session.user.id,
-            action: 'BOOKING_APPROVAL_CONFLICT',
-            targetType: 'BOOKING',
-            targetId: id,
-            reason: 'Equipment stock conflict detected during approval',
-            metadata: {
-              laboratoryId: lockedBooking.laboratoryId,
-              bookingDate: lockedBooking.bookingDate,
-              conflicts: stockConflicts.map((c) => ({ facilityId: c.facilityId, name: c.name, available: c.available, requested: c.requested })),
-            },
-          })
           throw new DecisionError('EQUIPMENT_STOCK_CONFLICT', { stockConflicts })
         }
       }
@@ -385,18 +360,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         unitConflicts = atomicResult.conflicts
 
         if (unitConflicts.length > 0) {
-          await tx.insert(auditLogs).values({
-            actorUserId: session.user.id,
-            action: 'BOOKING_APPROVAL_CONFLICT',
-            targetType: 'BOOKING',
-            targetId: id,
-            reason: 'Facility unit conflict detected during approval',
-            metadata: {
-              laboratoryId: lockedBooking.laboratoryId,
-              bookingDate: lockedBooking.bookingDate,
-              conflicts: unitConflicts.map((c) => ({ facilityId: c.facilityId, facilityName: c.facilityName, allocated: c.allocated, requested: c.requested })),
-            },
-          })
           throw new DecisionError('FACILITY_UNIT_CONFLICT', { unitConflicts })
         }
       }
@@ -478,6 +441,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           )
 
         case 'BOOKING_CONFLICT':
+          try {
+            await db.insert(auditLogs).values({
+              actorUserId: session.user.id,
+              action: 'BOOKING_APPROVAL_CONFLICT',
+              targetType: 'BOOKING',
+              targetId: id,
+              reason: 'Room/schedule conflict detected during approval',
+              metadata: {
+                laboratoryId: booking.laboratoryId,
+                bookingDate: booking.bookingDate,
+                startTime: booking.startTime,
+                endTime: booking.endTime,
+              },
+            })
+          } catch { /* best-effort — never turn a 409 into a 500 */ }
           return NextResponse.json(
             {
               error: 'Konflik jadwal: peminjaman ruangan penuh atau blokir lab bertabrakan.',
@@ -487,6 +465,27 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           )
 
         case 'EQUIPMENT_STOCK_CONFLICT':
+          try {
+            await db.insert(auditLogs).values({
+              actorUserId: session.user.id,
+              action: 'BOOKING_APPROVAL_CONFLICT',
+              targetType: 'BOOKING',
+              targetId: id,
+              reason: 'Equipment stock conflict detected during approval',
+              metadata: {
+                laboratoryId: booking.laboratoryId,
+                bookingDate: booking.bookingDate,
+                startTime: booking.startTime,
+                endTime: booking.endTime,
+                conflicts: (error.stockConflicts ?? []).map((c) => ({
+                  facilityId: c.facilityId,
+                  name: c.name,
+                  available: c.available,
+                  requested: c.requested,
+                })),
+              },
+            })
+          } catch { /* best-effort */ }
           return NextResponse.json(
             {
               error: 'Stok alat bentrok dengan peminjaman lain.',
@@ -498,6 +497,27 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           )
 
         case 'FACILITY_UNIT_CONFLICT':
+          try {
+            await db.insert(auditLogs).values({
+              actorUserId: session.user.id,
+              action: 'BOOKING_APPROVAL_CONFLICT',
+              targetType: 'BOOKING',
+              targetId: id,
+              reason: 'Facility unit conflict detected during approval',
+              metadata: {
+                laboratoryId: booking.laboratoryId,
+                bookingDate: booking.bookingDate,
+                startTime: booking.startTime,
+                endTime: booking.endTime,
+                conflicts: (error.unitConflicts ?? []).map((c) => ({
+                  facilityId: c.facilityId,
+                  facilityName: c.facilityName,
+                  allocated: c.allocated,
+                  requested: c.requested,
+                })),
+              },
+            })
+          } catch { /* best-effort */ }
           return NextResponse.json(
             {
               error: 'Unit fisik tidak tersedia untuk jadwal tersebut.',
@@ -528,14 +548,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     // Postgres exclusion constraint violation (e.g. tsrange exclusion)
     if (pgCode === '23P01') {
-      db.insert(auditLogs).values({
-        actorUserId: session.user.id,
-        action: 'BOOKING_APPROVAL_CONFLICT',
-        targetType: 'BOOKING',
-        targetId: id,
-        reason: 'Postgres exclusion constraint 23P01 during approval',
-        metadata: { requestedDecision: decision },
-      }).catch(() => { /* best-effort */ })
+      try {
+        await db.insert(auditLogs).values({
+          actorUserId: session.user.id,
+          action: 'BOOKING_APPROVAL_CONFLICT',
+          targetType: 'BOOKING',
+          targetId: id,
+          reason: 'Postgres exclusion constraint 23P01 during approval',
+          metadata: {
+            laboratoryId: booking.laboratoryId,
+            bookingDate: booking.bookingDate,
+            startTime: booking.startTime,
+            endTime: booking.endTime,
+            requestedDecision: decision,
+          },
+        })
+      } catch { /* best-effort */ }
       return NextResponse.json(
         {
           error: 'Konflik jadwal terdeteksi pada level database. Silakan periksa jadwal dan coba lagi.',
