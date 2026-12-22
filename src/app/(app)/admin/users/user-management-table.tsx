@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { NeoSelect } from '@/components/ui/neo-select'
+import { NeoModal } from '@/components/ui/neo-modal'
 
 interface User {
   id: string
@@ -66,10 +67,24 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
   const triggerRefs                   = useRef<Map<string, HTMLButtonElement>>(new Map())
   const menuRef                       = useRef<HTMLDivElement>(null)
 
-  /* ── Role-change confirmation modal ── */
+  /* ── Modal state ── */
   const [pendingRoleChange, setPendingRoleChange] = useState<{ user: User; newRole: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
+
+  /* ── Edit name modal ── */
+  const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [editNameValue, setEditNameValue] = useState('')
+  const [editNameLoading, setEditNameLoading] = useState(false)
+
+  /* ── Reset password modal ── */
+  const [resetTarget, setResetTarget] = useState<User | null>(null)
+  const [resetLoading, setResetLoading] = useState(false)
+
+  /* ── Reject verification modal ── */
+  const [rejectTarget, setRejectTarget] = useState<User | null>(null)
+  const [rejectReason, setRejectReason] = useState('')
+  const [rejectLoading, setRejectLoading] = useState(false)
 
   /* ── Close portal on outside-click / Escape / scroll / resize ── */
   useEffect(() => {
@@ -225,17 +240,52 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
   function handleActionClick(action: 'edit' | 'reset' | 'toggle' | 'verify' | 'reject', user: User) {
     setOpenMenuId(null)
     if (action === 'edit') {
-      const newName = prompt(`Ubah Nama Pengguna (${user.fullName}):`, user.fullName)
-      if (newName && newName.trim() && newName !== user.fullName) executeNameUpdate(user, newName.trim())
+      setEditingUser(user)
+      setEditNameValue(user.fullName)
     } else if (action === 'reset') {
-      if (confirm(`Kirim tautan reset kata sandi ke email ${user.email}?`)) executePasswordReset(user)
+      setResetTarget(user)
     } else if (action === 'verify') {
       executeUpdate(user.id, 'isActive', true)
     } else if (action === 'reject') {
-      const reason = prompt(`Alasan menolak verifikasi ${user.fullName}:`)
-      if (reason?.trim()) executeVerificationDecision(user.id, 'REJECTED', reason.trim())
+      setRejectTarget(user)
+      setRejectReason('')
     } else if (action === 'toggle') {
       executeUpdate(user.id, 'isActive', !user.isActive)
+    }
+  }
+
+  async function executeNameUpdateModal() {
+    if (!editingUser || !editNameValue.trim()) return
+    if (editNameValue.trim() === editingUser.fullName) { setEditingUser(null); return }
+    setEditNameLoading(true)
+    try {
+      await executeNameUpdate(editingUser, editNameValue.trim())
+      setEditingUser(null)
+    } finally {
+      setEditNameLoading(false)
+    }
+  }
+
+  async function executePasswordResetModal() {
+    if (!resetTarget) return
+    setResetLoading(true)
+    try {
+      await executePasswordReset(resetTarget)
+      setResetTarget(null)
+    } finally {
+      setResetLoading(false)
+    }
+  }
+
+  async function executeRejectModal() {
+    if (!rejectTarget || !rejectReason.trim()) return
+    setRejectLoading(true)
+    try {
+      await executeVerificationDecision(rejectTarget.id, 'REJECTED', rejectReason.trim())
+      setRejectTarget(null)
+      setRejectReason('')
+    } finally {
+      setRejectLoading(false)
     }
   }
 
@@ -532,8 +582,9 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
               <div className="border-t pt-3 mt-1 flex flex-wrap gap-2" style={{ borderColor: 'rgba(92,22,36,0.15)' }}>
                 <button
                   type="button"
-                  onClick={() => { const n = prompt(`Ubah nama (${user.fullName}):`, user.fullName); if (n?.trim() && n !== user.fullName) executeNameUpdate(user, n.trim()) }}
+                  onClick={() => { setEditingUser(user); setEditNameValue(user.fullName) }}
                   disabled={loadingId === user.id}
+                  aria-label="Edit nama pengguna"
                   className="flex-1 min-h-[36px] rounded-lg border-2 border-[#1F1A17] text-xs font-black px-3"
                   style={{ backgroundColor: '#EFE8DA', color: '#1F1A17', boxShadow: '2px 2px 0 0 #1F1A17' }}
                 >
@@ -541,8 +592,9 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                 </button>
                 <button
                   type="button"
-                  onClick={() => { if (confirm(`Reset sandi ke ${user.email}?`)) executePasswordReset(user) }}
+                  onClick={() => setResetTarget(user)}
                   disabled={loadingId === user.id}
+                  aria-label="Reset kata sandi"
                   className="flex-1 min-h-[36px] rounded-lg border-2 border-[#1F1A17] text-xs font-black px-3"
                   style={{ backgroundColor: '#EFE8DA', color: '#1F1A17', boxShadow: '2px 2px 0 0 #1F1A17' }}
                 >
@@ -551,11 +603,13 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                 {user.verificationStatus === 'PENDING' ? (
                   <>
                     <button type="button" onClick={() => executeUpdate(user.id, 'isActive', true)} disabled={loadingId === user.id || isSelf}
+                      aria-label="Verifikasi pengguna"
                       className="flex-1 min-h-[36px] rounded-lg border-2 border-[#1F1A17] text-xs font-black px-3"
                       style={{ backgroundColor: '#D8E8DF', color: '#1B4332', boxShadow: '2px 2px 0 0 #1F1A17' }}>
                       Verifikasi
                     </button>
-                    <button type="button" onClick={() => { const r = prompt(`Alasan tolak verifikasi ${user.fullName}:`); if (r?.trim()) executeVerificationDecision(user.id, 'REJECTED', r.trim()) }} disabled={loadingId === user.id || isSelf}
+                    <button type="button" onClick={() => { setRejectTarget(user); setRejectReason('') }} disabled={loadingId === user.id || isSelf}
+                      aria-label="Tolak verifikasi"
                       className="flex-1 min-h-[36px] rounded-lg border-2 border-[#1F1A17] text-xs font-black px-3"
                       style={{ backgroundColor: '#FADFD9', color: '#C43127', boxShadow: '2px 2px 0 0 #1F1A17' }}>
                       Tolak
@@ -563,6 +617,7 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                   </>
                 ) : (
                   <button type="button" onClick={() => executeUpdate(user.id, 'isActive', !user.isActive)} disabled={loadingId === user.id || isSelf}
+                    aria-label={user.isActive ? 'Nonaktifkan pengguna' : 'Aktifkan pengguna'}
                     className="flex-1 min-h-[36px] rounded-lg border-2 border-[#1F1A17] text-xs font-black px-3 disabled:opacity-40"
                     style={{ backgroundColor: user.isActive ? '#FADFD9' : '#D8E8DF', color: user.isActive ? '#C43127' : '#1B4332', boxShadow: '2px 2px 0 0 #1F1A17' }}>
                     {user.isActive ? 'Nonaktifkan' : 'Aktifkan'}
@@ -570,6 +625,7 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
                 )}
                 {!isSelf && (
                   <button type="button" onClick={() => setDeleteTarget(user)} disabled={loadingId === user.id || deleteLoading}
+                    aria-label="Hapus akun pengguna"
                     className="flex-1 min-h-[36px] touch-manipulation rounded-lg border-2 border-[#1F1A17] px-3 text-xs font-black text-[#C43127] shadow-[2px_2px_0_0_#1F1A17] disabled:opacity-40"
                     style={{ backgroundColor: '#FADFD9' }}>
                     <Trash2 className="mr-1 inline h-3.5 w-3.5" />Hapus
@@ -711,6 +767,70 @@ export function UserManagementTable({ users: initialUsers, currentUserId }: Prop
 
       {/* Portal dropdown — rendered at document.body, never clipped */}
       {portalMenu}
+
+      {/* Edit Name Modal */}
+      {editingUser && (
+        <NeoModal
+          isOpen={!!editingUser}
+          onClose={() => setEditingUser(null)}
+          onConfirm={executeNameUpdateModal}
+          title="Ubah Nama Pengguna"
+          description={`Ganti nama untuk ${editingUser.fullName} menjadi:`}
+          confirmLabel="Simpan"
+          cancelLabel="Batal"
+          variant="warning"
+          isLoading={editNameLoading}
+        >
+          <input
+            autoFocus
+            defaultValue={editingUser.fullName}
+            value={editNameValue}
+            onChange={(e) => setEditNameValue(e.target.value)}
+            className="w-full rounded-lg border-2 border-[#1F1A17] pl-3 pr-4 py-2 text-xs font-medium placeholder:text-[#857A73] shadow-[2px_2px_0px_0px_#1F1A17] focus:outline-none focus:ring-2 focus:ring-[#D4952A]/30"
+            style={{ backgroundColor: '#F6F1E7', color: '#1F1A17' }}
+          />
+        </NeoModal>
+      )}
+
+      {/* Reset Password Modal */}
+      {resetTarget && (
+        <NeoModal
+          isOpen={!!resetTarget}
+          onClose={() => setResetTarget(null)}
+          onConfirm={executePasswordResetModal}
+          title="Reset Kata Sandi"
+          description={`Kirim tautan reset kata sandi ke email ${resetTarget.email}?`}
+          confirmLabel="Kirim Tautan"
+          cancelLabel="Batal"
+          variant="info"
+          isLoading={resetLoading}
+        />
+      )}
+
+      {/* Reject Verification Modal */}
+      {rejectTarget && (
+        <NeoModal
+          isOpen={!!rejectTarget}
+          onClose={() => setRejectTarget(null)}
+          onConfirm={executeRejectModal}
+          title="Tolak Verifikasi"
+          description={`Masukkan alasan penolakan untuk ${rejectTarget.fullName}:`}
+          confirmLabel="Tolak"
+          cancelLabel="Batal"
+          variant="danger"
+          isLoading={rejectLoading}
+        >
+          <textarea
+            autoFocus
+            rows={2}
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            placeholder="Alasan penolakan..."
+            className="w-full rounded-lg border-2 border-[#1F1A17] pl-3 pr-4 py-2 text-xs font-medium shadow-[2px_2px_0px_0px_#1F1A17] focus:outline-none focus:ring-2 focus:ring-[#D4952A]/30"
+            style={{ backgroundColor: '#F6F1E7', color: '#1F1A17' }}
+          />
+        </NeoModal>
+      )}
     </div>
   )
 }

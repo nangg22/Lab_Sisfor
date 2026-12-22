@@ -215,7 +215,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        // Login card
         <div
           className="w-full rounded-3xl overflow-hidden bg-white dark:bg-gray-800 border-4 border-slate-900 dark:border-gray-600 shadow-[6px_6px_0_0_rgba(15,23,42,1)] dark:shadow-[6px_6px_0_0_rgba(75,85,99,1)]"
         >

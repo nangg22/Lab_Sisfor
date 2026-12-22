@@ -11,6 +11,7 @@ import {
   PackageOpen,
   Layers,
 } from 'lucide-react'
+import { NeoModal } from '@/components/ui/neo-modal'
 
 export interface Facility {
   id: string
@@ -74,6 +75,10 @@ export function LabFacilitiesEditor({ laboratoryId, initialFacilities }: Props) 
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  /* ── Delete confirmation modal state ── */
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault()
@@ -144,15 +149,24 @@ export function LabFacilitiesEditor({ laboratoryId, initialFacilities }: Props) 
   }
 
   async function handleDelete(facilityId: string, name: string) {
-    if (!confirm(`Hapus inventaris "${name}"? Tindakan ini tidak dapat dibatalkan.`)) return
-    setDeletingId(facilityId); setError(null)
+    setDeleteTarget({ id: facilityId, name })
+  }
+
+  async function executeDeleteModal() {
+    if (!deleteTarget) return
+    setDeleteLoading(true)
+    setDeletingId(deleteTarget.id)
     try {
-      const res = await fetch(`/api/admin/labs/${laboratoryId}/facilities/${facilityId}`, { method: 'DELETE' })
+      const res = await fetch(`/api/admin/labs/${laboratoryId}/facilities/${deleteTarget.id}`, { method: 'DELETE' })
       if (!res.ok) { const d = await res.json(); setError(d.error ?? 'Gagal menghapus.'); return }
-      setFacilities(prev => prev.filter(f => f.id !== facilityId))
+      setFacilities(prev => prev.filter(f => f.id !== deleteTarget.id))
       router.refresh()
     } catch { setError('Terjadi kesalahan saat menghapus.') }
-    finally { setDeletingId(null) }
+    finally {
+      setDeleteLoading(false)
+      setDeletingId(null)
+      setDeleteTarget(null)
+    }
   }
 
   return (
@@ -452,6 +466,7 @@ export function LabFacilitiesEditor({ laboratoryId, initialFacilities }: Props) 
                         type="button"
                         onClick={() => handleDelete(f.id, f.facilityName)}
                         disabled={isDeleting}
+                        aria-label={`Hapus inventaris ${f.facilityName}`}
                         className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-rose-300 px-2.5 py-1.5 text-xs font-black text-rose-600 transition-colors hover:border-rose-500 hover:bg-rose-50 disabled:opacity-50"
                         title="Hapus inventaris"
                       >
@@ -466,6 +481,21 @@ export function LabFacilitiesEditor({ laboratoryId, initialFacilities }: Props) 
           })
         )}
       </div>
+
+      {/* Delete Confirmation Modal */}
+      {deleteTarget && (
+        <NeoModal
+          isOpen={!!deleteTarget}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={executeDeleteModal}
+          title="Hapus Inventaris?"
+          description={`Apakah Anda yakin ingin menghapus inventaris "${deleteTarget.name}"? Tindakan ini tidak dapat dibatalkan.`}
+          confirmLabel="Ya, Hapus"
+          cancelLabel="Batal"
+          variant="danger"
+          isLoading={deleteLoading}
+        />
+      )}
     </div>
   )
 }
