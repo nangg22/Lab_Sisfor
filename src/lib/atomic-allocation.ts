@@ -22,23 +22,35 @@ interface AtomicAllocationRow {
   conditions: string[] | null
 }
 
+/** Minimal interface satisfied by both the db singleton and a Drizzle tx client */
+type DbClient = Pick<typeof db, 'execute'>
+
 /**
  * Call the PostgreSQL function for atomic facility unit allocation.
- * This prevents race conditions by using FOR UPDATE SKIP LOCKED within the database.
+ * This prevents race conditions by using FOR UPDATE SKIP LOCKED within the DB.
+ *
+ * @param bookingId       UUID of the booking being approved
+ * @param requestedItems  Items requested in the booking
+ * @param selectedUnitIds Optional list of specific unit UUIDs preferred by admin
+ * @param client          Drizzle tx client (from db.transaction) or db global.
+ *                        Always pass `tx` when calling inside a transaction so the
+ *                        allocation runs atomically with the status update.
  */
 export async function allocateFacilityUnitsAtomic(
   bookingId: string,
   requestedItems: RequestedItem[],
-  selectedUnitIds: string[] = []
+  selectedUnitIds: string[] = [],
+  client: DbClient = db,
 ): Promise<{ allocations: AtomicAllocationResult[]; conflicts: AtomicAllocationResult[] }> {
-  const itemsJson = JSON.stringify(requestedItems.map((item) => ({
-    facilityId: item.facilityId,
-    quantity: item.quantity ?? 1,
-  })))
-
+  const itemsJson = JSON.stringify(
+    requestedItems.map((item) => ({
+      facilityId: item.facilityId,
+      quantity: item.quantity ?? 1,
+    })),
+  )
   const selectedIdsJson = JSON.stringify(selectedUnitIds)
 
-  const result = await db.execute(sql`
+  const result = await client.execute(sql`
     SELECT * FROM allocate_facility_units_atomic(
       ${bookingId}::uuid,
       ${itemsJson}::jsonb,
@@ -71,10 +83,10 @@ export async function allocateFacilityUnitsAtomic(
 }
 
 /**
- * Format allocation conflicts for error messages
+ * Format allocation conflicts for human-readable error messages.
  */
 export function formatAtomicAllocationConflict(conflicts: AtomicAllocationResult[]): string {
   return conflicts
-    .map((conflict) => `${conflict.facilityName}: butuh ${conflict.requested}, unit siap ${conflict.allocated}`)
+    .map((c) => `${c.facilityName}: butuh ${c.requested}, unit siap ${c.allocated}`)
     .join('; ')
 }
