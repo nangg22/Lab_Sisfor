@@ -12,7 +12,7 @@ import {
 import { Grainient } from '@/components/ui/Grainient.jsx'
 import { AuthBanner, AuthToast, type AuthFeedbackVariant } from '@/components/auth/auth-feedback'
 
-const BG_COLORS = ['#160308', '#5C1624', '#8B3040', '#C89098', '#F6F1E7']
+const BG_COLORS = ['#0F172A', '#1D4ED8', '#2563EB', '#93C5FD', '#F8FAFC']
 
 interface FeedbackState {
   variant: AuthFeedbackVariant
@@ -160,7 +160,7 @@ export default function LoginPage() {
 
   const spin: React.CSSProperties = {
     display: 'inline-block', width: 15, height: 15, flexShrink: 0,
-    border: '2.5px solid rgba(246,241,231,0.3)', borderTopColor: '#F6F1E7',
+    border: '2.5px solid rgba(255,255,255,0.35)', borderTopColor: '#FFFFFF',
     borderRadius: 9999, animation: 'authSpin 0.65s linear infinite',
   }
 
@@ -199,40 +199,39 @@ export default function LoginPage() {
       >
         {/* Branding */}
         <div className="flex flex-col items-center gap-3 text-center">
-          <div style={{ width: 68, height: 68, backgroundColor: '#F6F1E7', border: '3px solid #1F1A17', boxShadow: '3px 3px 0 0 #1F1A17', borderRadius: 18, padding: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 68, height: 68, backgroundColor: '#FFFFFF', border: '3px solid #0F172A', boxShadow: '3px 3px 0 0 #0F172A', borderRadius: 18, padding: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Image src="/logo-sisfor.svg" alt="Logo SISFOR UISI" width={68} height={68} priority style={{ width: '100%', height: '100%', objectFit: 'contain' }} draggable={false} />
           </div>
           <div>
-            <h1 className="font-black tracking-tight leading-none" style={{ fontSize: 'clamp(1.6rem, 4vw, 2rem)', color: '#F6F1E7', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}>
+            <h1 className="font-black tracking-tight leading-none" style={{ fontSize: 'clamp(1.6rem, 4vw, 2rem)', color: '#FFFFFF', textShadow: '0 2px 4px rgba(15,23,42,0.5)' }}>
               SIP-Lab Sisfor
             </h1>
-            <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'rgba(246,241,231,0.82)', marginTop: 4 }}>
+            <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'rgba(255,255,255,0.82)', marginTop: 4 }}>
               Sistem Informasi Peminjaman Laboratorium
             </p>
-            <span style={{ display: 'inline-block', marginTop: 6, padding: '4px 14px', borderRadius: 9999, fontSize: '0.72rem', fontWeight: 900, backgroundColor: '#D4952A', color: '#1F1A17', border: '2px solid #1F1A17', boxShadow: '2px 2px 0 0 #1F1A17' }}>
+            <span style={{ display: 'inline-block', marginTop: 6, padding: '4px 14px', borderRadius: 9999, fontSize: '0.72rem', fontWeight: 900, backgroundColor: '#FCD34D', color: '#0F172A', border: '2px solid #0F172A', boxShadow: '2px 2px 0 0 #0F172A' }}>
               PRODI SISTEM INFORMASI · UISI
             </span>
           </div>
         </div>
 
-        {/* Login card */}
+        // Login card
         <div
-          className="w-full rounded-3xl overflow-hidden"
-          style={{ backgroundColor: '#F6F1E7', border: '3px solid #1F1A17', boxShadow: '6px 6px 0 0 #1F1A17' }}
+          className="w-full rounded-3xl overflow-hidden bg-white dark:bg-gray-800 border-4 border-slate-900 dark:border-gray-600 shadow-[6px_6px_0_0_rgba(15,23,42,1)] dark:shadow-[6px_6px_0_0_rgba(75,85,99,1)]"
         >
           {/* Body */}
-          <div style={{ padding: 'clamp(1.4rem, 4vw, 2rem)' }}>
-            <h2 className="font-black tracking-tight" style={{ fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', color: '#1F1A17', marginBottom: '0.2rem' }}>
+          <div className="p-6 md:p-8">
+            <h2 className="font-black tracking-tight text-xl md:text-2xl text-slate-900 dark:text-gray-100 mb-1">
               MASUK KE AKUN
             </h2>
-            <p style={{ fontSize: '0.82rem', color: 'rgba(31,26,23,0.65)', marginBottom: '1rem' }}>
+            <p className="text-sm text-slate-600 dark:text-gray-400 mb-4">
               Kelola pengajuan dan jadwal peminjaman laboratorium Anda.
             </p>
 
             {/* Info box */}
-            <div style={{ background: '#D8E8DF', border: '1.5px solid rgba(27,67,50,0.3)', borderRadius: 12, padding: '9px 12px', fontSize: '0.76rem', color: '#1B4332', lineHeight: 1.5, marginBottom: '0.9rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 800, marginBottom: 2 }}>
-                <ShieldCheck style={{ width: 13, height: 13, flexShrink: 0 }} aria-hidden="true" />
+            <div className="bg-emerald-100 dark:bg-emerald-900 border-2 border-emerald-300 dark:border-emerald-700 rounded-xl p-3 text-sm text-emerald-800 dark:text-emerald-200 mb-4">
+              <div className="flex items-center gap-2 font-bold mb-1">
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 Akses Khusus Civitas UISI
               </div>
               Gunakan <strong>@student.uisi.ac.id</strong> (Mahasiswa) atau <strong>@uisi.ac.id</strong> (Dosen/Pengelola).
@@ -248,14 +247,14 @@ export default function LoginPage() {
               />
             )}
 
-            <form onSubmit={handleLogin} className="space-y-3.5" noValidate>
+            <form onSubmit={handleLogin} className="space-y-4" noValidate>
               {/* Email */}
               <div className="flex flex-col gap-1">
-                <label htmlFor="login-email" style={{ fontSize: '0.68rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1F1A17' }}>
-                  Email <span aria-hidden="true" style={{ color: '#C43127' }}>*</span>
+                <label htmlFor="login-email" className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-gray-200">
+                  Email <span aria-hidden="true" className="text-rose-600">*</span>
                 </label>
                 <div className="relative flex items-center">
-                  <Mail aria-hidden="true" style={{ position: 'absolute', left: 12, width: 17, height: 17, color: '#857A73', pointerEvents: 'none' }} />
+                  <Mail className="absolute left-3 w-4 h-4 text-slate-500 dark:text-gray-400" />
                   <input
                     id="login-email"
                     type="email"
@@ -268,23 +267,18 @@ export default function LoginPage() {
                     placeholder="nama@student.uisi.ac.id atau nama@uisi.ac.id"
                     required
                     autoComplete="email"
-                    aria-required="true"
-                    aria-describedby={banner ? 'login-feedback' : undefined}
-                    aria-invalid={banner?.variant === 'error'}
-                    style={{ width: '100%', height: 46, paddingLeft: 40, paddingRight: 12, fontSize: '0.875rem', fontWeight: 500, color: '#1F1A17', backgroundColor: '#fff', border: '2px solid #1F1A17', borderRadius: 10, outline: 'none' }}
-                    onFocus={(e) => { (e.target as HTMLInputElement).style.boxShadow = '0 0 0 3px rgba(92,22,36,0.15)' }}
-                    onBlur={(e)  => { (e.target as HTMLInputElement).style.boxShadow = 'none' }}
+                    className="w-full h-12 pl-10 pr-4 text-sm font-medium text-slate-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-2 border-slate-900 dark:border-gray-500 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                   />
                 </div>
               </div>
 
               {/* Password */}
               <div className="flex flex-col gap-1">
-                <label htmlFor="login-password" style={{ fontSize: '0.68rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#1F1A17' }}>
-                  Kata Sandi <span aria-hidden="true" style={{ color: '#C43127' }}>*</span>
+                <label htmlFor="login-password" className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-gray-200">
+                  Kata Sandi <span aria-hidden="true" className="text-rose-600">*</span>
                 </label>
                 <div className="relative flex items-center">
-                  <Lock aria-hidden="true" style={{ position: 'absolute', left: 12, width: 17, height: 17, color: '#857A73', pointerEvents: 'none' }} />
+                  <Lock className="absolute left-3 w-4 h-4 text-slate-500 dark:text-gray-400" />
                   <input
                     id="login-password"
                     type={showPassword ? 'text' : 'password'}
@@ -297,21 +291,16 @@ export default function LoginPage() {
                     placeholder="••••••••"
                     required
                     autoComplete="current-password"
-                    aria-required="true"
-                    aria-describedby={banner ? 'login-feedback' : undefined}
-                    aria-invalid={banner?.variant === 'error'}
-                    style={{ width: '100%', height: 46, paddingLeft: 40, paddingRight: 44, fontSize: '0.875rem', fontWeight: 500, color: '#1F1A17', backgroundColor: '#fff', border: '2px solid #1F1A17', borderRadius: 10, outline: 'none' }}
-                    onFocus={(e) => { (e.target as HTMLInputElement).style.boxShadow = '0 0 0 3px rgba(92,22,36,0.15)' }}
-                    onBlur={(e)  => { (e.target as HTMLInputElement).style.boxShadow = 'none' }}
+                    className="w-full h-12 pl-10 pr-12 text-sm font-medium text-slate-900 dark:text-gray-100 bg-white dark:bg-gray-700 border-2 border-slate-900 dark:border-gray-500 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                   />
                   <button
                     type="button"
                     disabled={loading}
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                    style={{ position: 'absolute', right: 10, color: '#857A73', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', padding: 4 }}
+                    className="absolute right-3 p-1 text-slate-500 dark:text-gray-400"
                   >
-                    {showPassword ? <EyeOff style={{ width: 16, height: 16 }} aria-hidden="true" /> : <Eye style={{ width: 16, height: 16 }} aria-hidden="true" />}
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
@@ -320,33 +309,22 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="relative w-full flex items-center justify-center gap-2 font-black tracking-wide uppercase overflow-hidden"
-                style={{ height: 48, marginTop: 2, fontSize: '0.9rem', color: '#F6F1E7', backgroundColor: '#5C1624', border: '2px solid #1F1A17', borderRadius: 10, boxShadow: '4px 4px 0 0 #1F1A17', cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.65 : 1, transition: 'transform 100ms ease, box-shadow 100ms ease' }}
-                onMouseEnter={(e) => { if (!loading) { (e.currentTarget as HTMLButtonElement).style.transform = 'translate(-1px,-1px)'; (e.currentTarget as HTMLButtonElement).style.boxShadow = '5px 5px 0 0 #1F1A17' } }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = ''; (e.currentTarget as HTMLButtonElement).style.boxShadow = '4px 4px 0 0 #1F1A17' }}
-                onMouseDown={(e)  => { (e.currentTarget as HTMLButtonElement).style.transform = 'translate(2px,2px)'; (e.currentTarget as HTMLButtonElement).style.boxShadow = 'none' }}
-                onMouseUp={(e)    => { (e.currentTarget as HTMLButtonElement).style.transform = ''; (e.currentTarget as HTMLButtonElement).style.boxShadow = '4px 4px 0 0 #1F1A17' }}
+                className="w-full flex items-center justify-center gap-2 font-black tracking-wide uppercase h-12 mt-2 text-sm text-white bg-blue-600 dark:bg-blue-700 border-2 border-slate-900 dark:border-gray-500 rounded-xl shadow-[4px_4px_0_0_rgba(15,23,42,1)] dark:shadow-[4px_4px_0_0_rgba(31,41,55,1)] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[5px_5px_0_0_rgba(15,23,42,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all disabled:opacity-65"
               >
-                {!loading && <span aria-hidden="true" className="animate-cta-shimmer pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(90deg,transparent,rgba(255,255,255,0.18),transparent)', width: '40%' }} />}
-                {loading ? <><span aria-hidden="true" style={spin} />Memverifikasi akun…</> : <><LogIn style={{ width: 16, height: 16 }} aria-hidden="true" />Masuk</>}
+                {loading ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Memverifikasi akun…</> : <><LogIn className="w-4 h-4" />Masuk</>}
               </button>
             </form>
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-3.5 flex flex-col items-center gap-1 text-sm font-bold"
-            style={{ backgroundColor: '#E6DEC8', borderTop: '2px solid #CFC5B2', color: '#574E48' }}>
+          <div className="px-6 py-4 flex flex-col items-center gap-1 text-sm font-bold bg-slate-100 dark:bg-gray-900 border-t-2 border-slate-300 dark:border-gray-700 text-slate-600 dark:text-gray-400">
             <span>
               Belum punya akun?{' '}
-              <Link href="/auth/register" className="font-black" style={{ color: '#5C1624' }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.textDecoration = 'underline' }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.textDecoration = 'none' }}>
+              <Link href="/auth/register" className="font-black text-blue-600 dark:text-blue-400 hover:underline">
                 Daftar di sini
               </Link>
             </span>
-            <Link href="/auth/forgot-password" className="text-xs font-semibold" style={{ color: '#857A73' }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#5C1624' }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLAnchorElement).style.color = '#857A73' }}>
+            <Link href="/auth/forgot-password" className="text-xs font-semibold text-slate-500 dark:text-gray-500 hover:text-blue-700 dark:hover:text-blue-300">
               Lupa kata sandi?
             </Link>
           </div>

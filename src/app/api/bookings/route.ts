@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { db } from '@/db'
-import { auditLogs, bookings, bookingStatusHistory, facilityUnits, laboratories, laboratoryFacilities, notifications, users } from '@/db/schema'
+import { auditLogs, bookings, bookingStatusHistory, facilityUnits, laboratories, laboratoryFacilities, notifications, users, labRecurringSchedules } from '@/db/schema'
 import { eq, and, inArray } from 'drizzle-orm'
 import { validateBookingTiming } from '@/lib/booking-rules'
 import { getJakartaToday } from '@/lib/datetime'
-import { findEquipmentStockConflicts, formatEquipmentConflict } from '@/lib/booking-conflicts'
+import { findEquipmentStockConflicts, formatEquipmentConflict, checkRecurringConflict } from '@/lib/booking-conflicts'
 import { RATE_LIMITS, rateLimitRequest, rateLimitResponse } from '@/lib/rate-limit'
 import { assertTrustedOrigin } from '@/lib/csrf'
 
@@ -41,6 +41,7 @@ export async function POST(request: Request) {
       notes,
       bookingType: rawBookingType,
       includedItems: rawIncludedItems,
+      supportingFiles: rawSupportingFiles,
     } = body
 
     const bookingType = rawBookingType === 'EQUIPMENT' ? 'EQUIPMENT' : 'ROOM'
@@ -95,6 +96,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Jumlah peserta harus lebih dari 0.' }, { status: 400 })
     }
 
+    // Validasi supporting files
+    const supportingFiles = Array.isArray(rawSupportingFiles)
+      ? rawSupportingFiles
+          .filter((f) => f && typeof f.filePath === 'string' && f.filePath.startsWith('/uploads/'))
+          .map((f) => ({
+            filePath: f.filePath,
+            fileName: typeof f.fileName === 'string' ? f.fileName : 'unknown',
+            fileSize: typeof f.fileSize === 'number' ? f.fileSize : 0,
+            mimeType: typeof f.mimeType === 'string' ? f.mimeType : 'application/octet-stream',
+          }))
+      : []
+
     // Pastikan lab aktif
     const [lab] = await db
       .select({ id: laboratories.id, name: laboratories.name, capacity: laboratories.capacity, isActive: laboratories.isActive })
@@ -108,6 +121,39 @@ export async function POST(request: Request) {
 
     if (parsedParticipantCount !== null && parsedParticipantCount > lab.capacity) {
       return NextResponse.json({ error: `Jumlah peserta melebihi kapasitas lab (${lab.capacity} orang).` }, { status: 400 })
+    }
+
+    // Check recurring schedule conflicts
+    const recurringSchedules = await db
+      .select({
+        id: labRecurringSchedules.id,
+        laboratoryId: labRecurringSchedules.laboratoryId,
+        dayOfWeek: labRecurringSchedules.dayOfWeek,
+        startTime: labRecurringSchedules.startTime,
+        endTime: labRecurringSchedules.endTime,
+        repeatType: labRecurringSchedules.repeatType,
+        endDate: labRecurringSchedules.endDate,
+        isActive: labRecurringSchedules.isActive,
+      })
+      .from(labRecurringSchedules)
+      .where(
+        and(
+          eq(labRecurringSchedules.laboratoryId, laboratoryId),
+          eq(labRecurringSchedules.isActive, true)
+        )
+      )
+
+    const recurringConflict = checkRecurringConflict(
+      recurringSchedules as any,
+      bookingDate,
+      startTime,
+      endTime
+    )
+    if (recurringConflict.conflict) {
+      return NextResponse.json(
+        { error: recurringConflict.message || 'Jadwal bertabrakan dengan jadwal rutin laboratorium.' },
+        { status: 409 }
+      )
     }
 
     // Conflict check — neon-http tidak support transaksi, gunakan sequential queries.
@@ -193,6 +239,7 @@ export async function POST(request: Request) {
         participantCount: parsedParticipantCount,
         notes: notes ? notes.trim() : null,
         status: 'PENDING',
+        supportingFiles: supportingFiles.length > 0 ? supportingFiles : null,
       })
       .returning({ id: bookings.id })
 
@@ -209,7 +256,7 @@ export async function POST(request: Request) {
       targetType: 'BOOKING',
       targetId: booking.id,
       reason: bookingType === 'EQUIPMENT' ? 'Pengajuan peminjaman khusus/alat dibuat' : 'Pengajuan peminjaman ruangan dibuat',
-      metadata: { laboratoryId, bookingType, includedItems, bookingDate, startTime, endTime },
+      metadata: { laboratoryId, bookingType, includedItems, bookingDate, startTime, endTime, supportingFiles },
     })
 
     // Notifikasi ke semua admin

@@ -24,6 +24,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Kata sandi baru minimal 8 karakter.' }, { status: 400 })
     }
 
+    // Validasi kompleksitas kata sandi: minimal 1 uppercase, 1 lowercase, 1 angka, 1 simbol
+    if (
+      !/[A-Z]/.test(newPassword) ||
+      !/[a-z]/.test(newPassword) ||
+      !/[0-9]/.test(newPassword) ||
+      !/[^A-Za-z0-9]/.test(newPassword)
+    ) {
+      return NextResponse.json(
+        { error: 'Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan simbol.' },
+        { status: 400 },
+      )
+    }
+
     // Hash token dari request untuk dibandingkan dengan DB
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex')
 

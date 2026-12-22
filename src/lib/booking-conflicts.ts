@@ -106,3 +106,92 @@ export function formatEquipmentConflict(conflicts: EquipmentConflict[]) {
     .map((conflict) => `${conflict.name}: diminta ${conflict.requested}, tersedia ${conflict.available} unit`)
     .join('; ')
 }
+
+// ─── RECURRING SCHEDULE CONFLICT CHECK ──────────────────────────────────────────
+
+export interface RecurringSchedule {
+  id: string
+  laboratoryId: string
+  dayOfWeek: number | null
+  startTime: string
+  endTime: string
+  repeatType: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'SEMESTER'
+  endDate: string | null
+  isActive: boolean
+}
+
+function getDayOfWeek(date: Date): number {
+  // 0 = Sunday (Minggu), 1 = Monday (Senin), ..., 6 = Saturday (Sabtu)
+  return date.getDay()
+}
+
+function isDateInRange(date: Date, endDate: string | null): boolean {
+  if (!endDate) return true
+  const end = new Date(endDate + 'T23:59:59')
+  return date <= end
+}
+
+function checkRecurringMatch(schedule: RecurringSchedule, bookingDate: Date): boolean {
+  const dateStr = bookingDate.toISOString().split('T')[0]
+
+  // Cek apakah tanggal dalam rentang berakhir
+  if (!isDateInRange(bookingDate, schedule.endDate)) {
+    return false
+  }
+
+  switch (schedule.repeatType) {
+    case 'DAILY':
+      return true
+    case 'WEEKLY':
+      return schedule.dayOfWeek === getDayOfWeek(bookingDate)
+    case 'MONTHLY':
+      // Untuk MONTHLY, bandingkan hari dalam bulan
+      // Asumsi: startDate tidak tersimpan, gunakan hari dari endDate atau hari pertama
+      // Fallback: cek apakah hari dalam bulan sama dengan dayOfWeek
+      // Jika dayOfWeek null, tidak cocok untuk MONTHLY
+      if (schedule.dayOfWeek === null) return false
+      // Gunakan hari ke-X dalam bulan (misal: hari ke-2 Senin)
+      // Implementasi sederhana: cek hari minggu
+      return getDayOfWeek(bookingDate) === schedule.dayOfWeek
+    case 'SEMESTER':
+      // SEMESTER: sama seperti WEEKLY tapi dengan endDate semester
+      if (schedule.dayOfWeek === null) return false
+      return getDayOfWeek(bookingDate) === schedule.dayOfWeek
+    default:
+      return false
+  }
+}
+
+export function checkRecurringConflict(
+  schedules: RecurringSchedule[],
+  bookingDate: string,
+  startTime: string,
+  endTime: string
+): { conflict: boolean; schedule?: RecurringSchedule; message?: string } {
+  const date = new Date(bookingDate + 'T00:00:00')
+
+  for (const schedule of schedules) {
+    if (!schedule.isActive) continue
+    if (!checkRecurringMatch(schedule, date)) continue
+
+    // Cek overlap waktu
+    if (startTime < schedule.endTime && endTime > schedule.startTime) {
+      const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+      const dayLabel = schedule.dayOfWeek !== null ? dayNames[schedule.dayOfWeek] : 'Setiap hari'
+      const repeatLabels: Record<string, string> = {
+        DAILY: 'Harian',
+        WEEKLY: 'Mingguan',
+        MONTHLY: 'Bulanan',
+        SEMESTER: 'Per Semester',
+      }
+
+      return {
+        conflict: true,
+        schedule,
+        message: `Laboratorium memiliki jadwal rutin ${repeatLabels[schedule.repeatType]} (${dayLabel} ${schedule.startTime}–${schedule.endTime}). Silakan pilih waktu lain.`,
+      }
+    }
+  }
+
+  return { conflict: false }
+}

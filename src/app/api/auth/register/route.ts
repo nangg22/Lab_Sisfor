@@ -80,6 +80,19 @@ export async function POST(request: Request) {
       )
     }
 
+    // Validasi kompleksitas kata sandi: minimal 1 uppercase, 1 lowercase, 1 angka, 1 simbol
+    if (
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/[0-9]/.test(password) ||
+      !/[^A-Za-z0-9]/.test(password)
+    ) {
+      return NextResponse.json(
+        { error: 'Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan simbol.' },
+        { status: 400 },
+      )
+    }
+
     // Periksa email dan NIM/NIP yang sudah terdaftar.
     const existing = await db
       .select({

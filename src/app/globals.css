@@ -1,6 +1,9 @@
 /* ─── System font stack ─── */
 @import "tailwindcss";
 
+/* Enable dark mode via class strategy (Tailwind v4) */
+@variant dark (&:where(.dark, .dark *));
+
 /* ═══════════════════════════════════════════════════════════════
    MOTION SYSTEM — Warm Academic Neo-Brutalism
    Character: snappy / mechanical / tactile. No gooey/slow easing.
@@ -45,6 +48,12 @@
   45%       { transform: rotate(8deg); }
   60%       { transform: rotate(-6deg); }
   75%       { transform: rotate(3deg); }
+}
+
+/* ── Auth loading spinner ── */
+@keyframes authSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
 }
 @keyframes neo-fade-in {
   from { opacity: 0; }
@@ -258,11 +267,11 @@
 @keyframes neo-card-idle-wave {
   0%, 72%, 100% {
     transform: translateY(0px);
-    box-shadow: 4px 4px 0px 0px #1F1A17;
+    box-shadow: 4px 4px 0px 0px var(--clr-ink);
   }
   84% {
     transform: translateY(-6px);
-    box-shadow: 6px 8px 0px 0px #1F1A17;
+    box-shadow: 6px 8px 0px 0px var(--clr-ink);
   }
 }
 @keyframes sheen-sweep {
@@ -285,7 +294,7 @@
 .animate-card-idle:hover {
   animation-play-state: paused;
   transform: translateY(-5px) !important;
-  box-shadow: 6px 7px 0px 0px #1F1A17 !important;
+  box-shadow: 6px 7px 0px 0px var(--clr-ink) !important;
 }
 /* stagger delays */
 .animate-card-idle-d1 { animation-delay: 0s; }
@@ -381,47 +390,47 @@
 
   /* ── Colour Palette — Warm Academic Neo-Brutalism v2 ── */
 
-  /* Primary – Deep Maroon */
-  --clr-primary:        #5C1624;
-  --clr-primary-hover:  #47101B;
-  --clr-primary-light:  #732031;
-  --clr-primary-tint:   #F2DFE3;
+  /* Primary – Maroon action */
+  --clr-primary:        #800000;
+  --clr-primary-hover:  #5B0000;
+  --clr-primary-light:  #A52A2A;
+  --clr-primary-tint:   #FDECEA;
 
-  /* Secondary – Deep Forest Green */
-  --clr-green:          #1B4332;
-  --clr-green-hover:    #133124;
-  --clr-green-light:    #265943;
-  --clr-green-tint:     #D8E8DF;
-  --clr-green-border:   #6DAF8D;
+  /* Secondary – Emerald success */
+  --clr-green:          #047857;
+  --clr-green-hover:    #065F46;
+  --clr-green-light:    #10B981;
+  --clr-green-tint:     #D1FAE5;
+  --clr-green-border:   #6EE7B7;
 
-  /* Canvas – Warm Parchment */
-  --clr-canvas:         #E6DEC8;
+  /* Canvas – Slate 50 */
+  --clr-canvas:         #F8FAFC;
 
-  /* Surface – Broken White */
-  --clr-surface:        #F6F1E7;
-  --clr-surface-hover:  #EDE6D8;
-  --clr-surface-subtle: #E6DEC8;
+  /* Surface – White */
+  --clr-surface:        #FFFFFF;
+  --clr-surface-hover:  #F1F5F9;
+  --clr-surface-subtle: #F8FAFC;
 
-  /* Top Navbar – Soft Sand */
-  --clr-navbar:         #EFE8DA;
+  /* Top Navbar – White */
+  --clr-navbar:         #FFFFFF;
 
-  /* Ink & Border – Warm Charcoal */
-  --clr-ink:            #1F1A17;
-  --clr-ink-muted:      #574E48;
-  --clr-ink-subtle:     #857A73;
-  --clr-divider:        #CFC5B2;
+  /* Ink & Border – Slate */
+  --clr-ink:            #0F172A;
+  --clr-ink-muted:      #475569;
+  --clr-ink-subtle:     #64748B;
+  --clr-divider:        #CBD5E1;
 
-  /* Accent – Antique Ochre */
-  --clr-ochre:          #D4952A;
-  --clr-ochre-hover:    #BC801D;
-  --clr-ochre-text:     #784F08;
-  --clr-ochre-tint:     #F7E8C8;
+  /* Accent – Amber brand */
+  --clr-ochre:          #FCD34D;
+  --clr-ochre-hover:    #FBBF24;
+  --clr-ochre-text:     #92400E;
+  --clr-ochre-tint:     #FEF3C7;
 
-  /* Danger – Bright Vermilion */
-  --clr-danger:         #C43127;
-  --clr-danger-hover:   #A1241C;
-  --clr-danger-text:    #8A1E16;
-  --clr-danger-tint:    #FADFD9;
+  /* Danger – Rose */
+  --clr-danger:         #E11D48;
+  --clr-danger-hover:   #BE123C;
+  --clr-danger-text:    #BE123C;
+  --clr-danger-tint:    #FFF1F2;
 
   /* Neutral – Warm Taupe */
   --clr-taupe:          #78716C;
@@ -435,6 +444,127 @@
   /* Soft Terracotta (schedule lab 4) */
   --clr-terra:          #8C3B2B;
   --clr-terra-tint:     #F3E0D8;
+
+  /* Dark mode variables */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --clr-canvas: #121212;
+      --clr-surface: #1e1e1e;
+      --clr-ink: #e0e0e0;
+      --clr-ink-muted: #a0a0a0;
+      --clr-divider: #444;
+      --clr-surface-hover: #2d2d2d;
+      --clr-surface-subtle: #262626;
+      --clr-ink-tint: #f0f0f0;
+    }
+  }
+}
+
+/* ── Dark mode via .dark class (manual toggle) ── */
+.dark {
+  --clr-canvas:         #0F1117;
+  --clr-surface:        #1A1D27;
+  --clr-surface-hover:  #22273A;
+  --clr-surface-subtle: #161920;
+  --clr-navbar:         #1A1D27;
+
+  --clr-ink:            #E8ECF4;
+  --clr-ink-muted:      #94A3B8;
+  --clr-ink-subtle:     #64748B;
+  --clr-divider:        #2E3347;
+
+  --clr-primary:        #A52A2A;
+  --clr-primary-hover:  #C43127;
+  --clr-primary-light:  #7F1D1D;
+  --clr-primary-tint:   #2D1515;
+
+  --clr-green:          #10B981;
+  --clr-green-hover:    #059669;
+  --clr-green-tint:     #0D2E22;
+  --clr-green-border:   #064E3B;
+
+  --clr-ochre:          #D97706;
+  --clr-ochre-hover:    #B45309;
+  --clr-ochre-text:     #FCD34D;
+  --clr-ochre-tint:     #261C06;
+
+  --clr-danger:         #F43F5E;
+  --clr-danger-hover:   #E11D48;
+  --clr-danger-text:    #FDA4AF;
+  --clr-danger-tint:    #2D0A14;
+
+  --clr-taupe:          #78716C;
+  --clr-taupe-text:     #A8A29E;
+  --clr-taupe-tint:     #1C1A18;
+
+  --clr-steel:          #7DD3FC;
+  --clr-steel-tint:     #0C1A26;
+
+  --clr-terra:          #FB923C;
+  --clr-terra-tint:     #2A1208;
+}
+
+/* Dark mode — body & base overrides */
+.dark body {
+  color: var(--clr-ink);
+  background-color: var(--clr-canvas);
+}
+
+/* Dark mode — neo-card shadow softer (dark bg can't absorb hard black shadow) */
+.dark .neo-card {
+  box-shadow: 3px 3px 0px 0px rgba(255,255,255,0.08);
+  border-color: #2E3347;
+}
+.dark .neo-card:hover {
+  box-shadow: 5px 5px 0px 0px rgba(255,255,255,0.10);
+}
+.dark .neo-card-flat {
+  border-color: #2E3347;
+}
+.dark .neo-btn {
+  border-color: #2E3347;
+  box-shadow: 2px 2px 0px 0px rgba(255,255,255,0.07);
+}
+.dark .neo-btn:hover:not(:disabled) {
+  box-shadow: 3px 3px 0px 0px rgba(255,255,255,0.10);
+}
+.dark .neo-badge {
+  border-color: #2E3347;
+}
+
+/* Dark mode — header glassmorphism */
+.dark header {
+  background: rgba(26, 29, 39, 0.75) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255,255,255,0.06),
+    0 8px 20px -6px rgba(0,0,0,0.5) !important;
+}
+
+/* Dark mode — sidebar */
+.dark aside {
+  background-color: var(--clr-surface) !important;
+  border-color: var(--clr-divider) !important;
+}
+
+/* Dark mode — inputs */
+.dark input,
+.dark textarea,
+.dark select {
+  background-color: var(--clr-surface) !important;
+  color: var(--clr-ink) !important;
+  border-color: var(--clr-divider) !important;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: var(--clr-ink-subtle) !important;
+}
+
+/* Dark mode — mobile dock */
+.dark .mobile-dock-solid {
+  background-color: var(--clr-surface);
+  border-color: var(--clr-divider);
+  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5), 2px 2px 0px 0px rgba(255,255,255,0.08);
 }
 
 *, *::before, *::after {
@@ -453,7 +583,7 @@ body {
   line-height: 1.5;
   letter-spacing: -0.012em;
   color: var(--clr-ink);
-  background-color: var(--clr-canvas);  /* #E6DEC8 — Warm Parchment */
+  background-color: var(--clr-canvas);
   min-height: 100vh;
   min-height: 100dvh;
   text-wrap: pretty;
@@ -514,7 +644,7 @@ textarea {
 ═══════════════════════════════════════════════════════════════ */
 
 .neo-card {
-  background-color: var(--clr-surface);     /* #F6F1E7 */
+  background-color: var(--clr-surface);
   border: 2px solid var(--clr-ink);
   border-radius: 1rem;
   box-shadow: 3px 3px 0px 0px var(--clr-ink);
@@ -852,14 +982,14 @@ img, svg, video, canvas {
 
 /* Inactive menu items: maroon overlay on hover, cleared by browser on nav */
 .sidebar-nav-item-hover:hover {
-  background-color: #732031;
-  color: #F6F1E7 !important;
+  background-color: var(--clr-primary-light);
+  color: #FFFFFF !important;
 }
 
 /* Toggle / utility buttons inside the sidebar header + footer */
 .sidebar-nav-btn:hover {
-  background-color: #5C1624 !important;
-  color: #F6F1E7 !important;
+  background-color: var(--clr-primary) !important;
+  color: #FFFFFF !important;
 }
 
 /* Logout button specific hover */

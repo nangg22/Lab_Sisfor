@@ -61,7 +61,7 @@ export function Navbar({ userName, userRole, pendingCount }: NavbarProps) {
 
         {/* ── Logo ── */}
         <Link href="/dashboard" className="flex items-center gap-2.5 select-none shrink-0">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-blue-600 to-cyan-500 shadow-md shadow-blue-500/30">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 via-rose-600 to-rose-700 shadow-md shadow-rose-600/30">
             <FlaskConical className="h-5 w-5 text-white" strokeWidth={2} />
           </div>
           <div className="hidden sm:block leading-tight">
@@ -86,7 +86,7 @@ export function Navbar({ userName, userRole, pendingCount }: NavbarProps) {
                 href={link.href}
                 className={`relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/30'
+                    ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/30'
                     : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
                 }`}
               >
@@ -107,7 +107,7 @@ export function Navbar({ userName, userRole, pendingCount }: NavbarProps) {
           {/* Quick Add */}
           <Link
             href="/bookings/new"
-            className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl border border-white/80 bg-white/70 text-slate-600 shadow-sm hover:bg-white hover:text-blue-600 hover:scale-105 hover:shadow-md transition-all duration-150"
+            className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl border border-white/80 bg-white/70 text-slate-600 shadow-sm hover:bg-white hover:text-rose-600 hover:scale-105 hover:shadow-md transition-all duration-150"
             title="Ajukan Peminjaman"
           >
             <Plus className="h-4.5 w-4.5" strokeWidth={2.2} style={{ height: '18px', width: '18px' }} />
@@ -122,7 +122,7 @@ export function Navbar({ userName, userRole, pendingCount }: NavbarProps) {
               onClick={() => setMenuOpen(!menuOpen)}
               className="flex items-center gap-2 rounded-xl border border-white/80 bg-white/70 pl-1.5 pr-2.5 py-1.5 text-sm text-slate-700 shadow-sm hover:bg-white hover:shadow-md transition-all duration-150"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-violet-400 to-indigo-500 text-white font-bold text-xs shadow-sm">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-rose-400 to-rose-600 text-white font-bold text-xs shadow-sm">
                 {initials}
               </div>
               <span className="hidden sm:block font-semibold max-w-[120px] truncate text-[13px]">
@@ -176,7 +176,7 @@ export function Navbar({ userName, userRole, pendingCount }: NavbarProps) {
               href={link.href}
               className={`whitespace-nowrap flex items-center gap-1.5 shrink-0 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
                 isActive
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-rose-600 text-white'
                   : 'text-slate-600 hover:bg-white/70'
               }`}
             >

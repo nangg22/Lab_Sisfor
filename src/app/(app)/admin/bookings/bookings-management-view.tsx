@@ -129,7 +129,13 @@ export function BookingsManagementView({
             {!canApprove && ' · mode pengawasan (tanpa keputusan)'}
           </p>
         </div>
-        <ExportCsvButton bookings={filteredBookings} currentFilter={currentFilter} />
+        <ExportCsvButton
+          bookings={filteredBookings}
+          currentFilter={currentFilter}
+          selectedLaboratoryId={selectedLaboratoryId}
+          dateFrom={dateFilter || undefined}
+          search={search || undefined}
+        />
       </div>
 
       {/* ── Sliding filter tab bar ── */}
